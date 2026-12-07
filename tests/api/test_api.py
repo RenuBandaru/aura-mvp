@@ -382,3 +382,20 @@ def test_decision_dialog_lists_what_a_firm_approval_still_needs(api):
     acts = {a["id"]: a for a in api("GET", "/api/cases/UC-1003", pid="p_sam")[1]["actions"]}
     tg = next(f for f in acts["rv_vote"]["fields"] if f["name"] == "termgaps")
     assert any(g.startswith("Risks tab: accept or resolve ") for g in tg["gaps"]["approve"])
+
+
+def test_every_default_question_and_check_has_guidance():
+    from aura_engine import default_rules
+    r = default_rules()
+    assert all(q.get("guidance") for q in r["questions"]) and all(x.get("guidance") for x in r["readiness"])
+
+
+def test_guidance_shows_on_the_case_and_can_be_edited(api):
+    rows = api("GET", "/api/cases/UC-1003", pid="p_elena")[1]["answerRows"]
+    assert all("guidance" in q for q in rows["questions"]) and rows["readiness"][0]["guidance"]
+    from aura_api.rules_admin import apply_item
+    from aura_engine import default_rules
+    d = apply_item(default_rules(), "readiness", {"id": "r_access", "text": "Access", "guidance": "  New help.  "}, False)
+    assert next(x for x in d["readiness"] if x["id"] == "r_access")["guidance"] == "New help."
+    d = apply_item(d, "readiness", {"id": "r_access", "text": "Access", "guidance": " "}, False)
+    assert "guidance" not in next(x for x in d["readiness"] if x["id"] == "r_access")

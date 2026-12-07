@@ -1,7 +1,7 @@
 // Small display pieces shared by many pages: tier gauges, due chips, warning chips, the case table,
 // the page heading, a full-screen dialog backdrop (whose dialogs drag by their title bar) and a data loader.
 
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { useApp } from '../state';
 import type { CaseRow } from '../types';
@@ -168,4 +168,25 @@ export function useLoad<T>(loader: () => Promise<T>, deps: unknown[]): { data: T
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [...deps, n]);
   return { data, error, reload: () => setN(x => x + 1) };
+}
+
+/** An info icon that opens a short note on hover or click. It stays open until the person clicks elsewhere
+ *  or presses Escape. Used for the guidance behind each risk question and data readiness check. */
+export function InfoTip({ text, label }: { text?: string; label?: string }) {
+  const [open, setOpen] = useState(false);
+  const [pinned, setPinned] = useState(false);
+  const ref = useRef<HTMLSpanElement>(null);
+  useEffect(() => {
+    if (!open) return;
+    const away = (e: MouseEvent) => { if (ref.current && !ref.current.contains(e.target as Node)) { setOpen(false); setPinned(false); } };
+    const esc = (e: KeyboardEvent) => { if (e.key === 'Escape') { setOpen(false); setPinned(false); } };
+    document.addEventListener('mousedown', away); document.addEventListener('keydown', esc);
+    return () => { document.removeEventListener('mousedown', away); document.removeEventListener('keydown', esc); };
+  }, [open]);
+  if (!text) return null;
+  return <span className="infotip" ref={ref} onMouseEnter={() => setOpen(true)} onMouseLeave={() => { if (!pinned) setOpen(false); }}>
+    <button type="button" className="infobtn" aria-label={'About this question' + (label ? ': ' + label : '')} aria-expanded={open}
+      onClick={e => { e.preventDefault(); setPinned(!pinned || !open); setOpen(!pinned || !open); }}>i</button>
+    {open && <span className="infopop" role="note">{text}</span>}
+  </span>;
 }

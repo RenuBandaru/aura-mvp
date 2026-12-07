@@ -560,3 +560,10 @@ details.msg pre { white-space: pre-wrap; font: inherit; margin: 8px 0 0; }
 .modal > .phead, .modal.plain > h2, .modal.plain > h3 { cursor: move; user-select: none; touch-action: none; }
 .modal > .phead button { cursor: pointer; }
 .modal.dragging { user-select: none; }
+
+/* Info icon with guidance behind a question */
+.infotip { position: relative; display: inline-block; vertical-align: middle; }
+.infobtn { width: 18px; height: 18px; border-radius: 50%; border: 1px solid #004677; background: #fff; color: #004677; font: italic 700 12px/16px Georgia, serif; padding: 0; cursor: pointer; }
+.infobtn:hover, .infobtn[aria-expanded=true] { background: #004677; color: #fff; }
+.infopop { position: absolute; z-index: 40; left: 24px; top: -6px; width: 320px; max-width: 70vw; background: #fff; border: 1px solid #b2c7d6; border-left: 4px solid #004677;
+  border-radius: 6px; padding: 8px 10px; font-size: 13px; line-height: 1.45; color: #1d2b36; box-shadow: 0 6px 18px rgba(0,0,0,.15); font-weight: 400; font-style: normal; text-align: left; white-space: normal; }

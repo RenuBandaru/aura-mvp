@@ -195,14 +195,14 @@ def answer_rows(c: dict, rules: dict) -> dict:
         if not matching.q_applies(q, form, rules) or (q.get("enabled") is False and not matching.answer_tokens(form, q)):
             continue
         off = q.get("enabled") is False
-        qs.append({"id": q["id"], "label": q.get("short") or q["text"], "value": matching.answer_label(q, form), "off": off,
+        qs.append({"id": q["id"], "label": q.get("short") or q["text"], "value": matching.answer_label(q, form), "off": off, "guidance": q.get("guidance") or "",
                    "miss": ("gate" if q["id"] in gates else "any") if scored and not off and not matching.answer_tokens(form, q) else None})
     rd = []
     for r in rules["readiness"]:
         v = (form.get("readiness") or {}).get(r["id"])
         if r.get("enabled") is False and v is None:
             continue
-        rd.append({"id": r["id"], "text": r["text"], "value": v, "miss": bool(scored and r.get("enabled") is not False and v is None)})
+        rd.append({"id": r["id"], "text": r["text"], "guidance": r.get("guidance") or "", "value": v, "miss": bool(scored and r.get("enabled") is not False and v is None)})
     return {"questions": qs, "readiness": rd}
 
 

@@ -92,8 +92,8 @@ export interface CaseDetail {
   /** Data readiness: checks met, of, needed, ok. */
   ready: { count: number; of: number; need: number; ok: boolean };
   /** Risk and readiness answers in words, with Missing marks once the case is scored. */
-  answerRows: { questions: { id: string; label: string; value: string | null; off: boolean; miss: 'gate' | 'any' | null }[];
-    readiness: { id: string; text: string; value: boolean | 'unknown' | null; miss: boolean }[] };
+  answerRows: { questions: { id: string; label: string; guidance?: string; value: string | null; off: boolean; miss: 'gate' | 'any' | null }[];
+    readiness: { id: string; text: string; guidance?: string; value: boolean | 'unknown' | null; miss: boolean }[] };
   gapLists: { gates: string[]; other: string[]; newStops: string[] };
   kpis: { rows: Dict[]; history: { at: number; by: string; text: string }[]; approved: boolean; proposed: Dict[]; proposedDiffers: boolean };
   rulesVersion: number;

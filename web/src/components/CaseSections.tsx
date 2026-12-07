@@ -10,7 +10,7 @@ import { go, useApp } from '../state';
 import type { CaseDetail, Dict } from '../types';
 import { DAY, fdate, fdateShort, fdatetime, ago, money, nowMs, fdateY, tzName } from '../format';
 import { measuresText, withUnit } from './MeasuresEditor';
-import { ALERT } from './bits';
+import { ALERT, InfoTip } from './bits';
 
 const isBlank = (v: unknown) => v === '' || v == null || (typeof v === 'string' && !v.trim());
 const NP = () => <span className="muted">Not provided</span>;
@@ -139,7 +139,7 @@ export function DataTab({ d }: { d: CaseDetail }) {
       <div>{d.answerRows.readiness.length ? d.answerRows.readiness.map(r => (
         <div key={r.id} className="rdrow"><span className={'rdbox ' + (r.value === true ? 'yes' : r.value === false ? 'no' : 'unk')}>
           {r.value === true ? 'Yes' : r.value === false ? 'No' : r.value === 'unknown' ? 'Not known' : '?'}</span>
-          <span>{r.text}{r.miss && <> <Miss /></>}</span></div>)) : <span className="muted">No checks.</span>}</div>
+          <span>{r.text} <InfoTip text={r.guidance} label={r.text} />{r.miss && <> <Miss /></>}</span></div>)) : <span className="muted">No checks.</span>}</div>
     </div>
   );
 }
@@ -234,7 +234,7 @@ export function Assessment({ d, editing }: { d: CaseDetail; editing?: boolean })
           <div className="ans"><span>Reach: who is affected</span><span>{label(boot.scopeOpts, f.scope)} {pts(R.scopePoints?.[f.scope] || 0)}</span></div>
           <div className="ans"><span>Autonomy: how much it acts on its own</span><span>{label(boot.autonomyOpts, f.autonomy)} {pts(R.autonomyPoints?.[f.autonomy] || 0)}</span></div></div></div>
         <div className="card"><h2>Risk answers</h2><div className="anslist">{d.answerRows.questions.length ? d.answerRows.questions.map(q => (
-          <div key={q.id} className="ans"><span>{q.label}</span><span>{q.value ? <>{q.value}{q.off && <span className="muted small"> (question now disabled)</span>}</>
+          <div key={q.id} className="ans"><span>{q.label} <InfoTip text={q.guidance} label={q.label} /></span><span>{q.value ? <>{q.value}{q.off && <span className="muted small"> (question now disabled)</span>}</>
             : q.miss ? <Miss gate={q.miss === 'gate'} /> : <span className="muted">Not answered</span>}</span></div>)) : <span className="muted">No questions.</span>}</div></div>
       </>}
     </>

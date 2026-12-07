@@ -7,7 +7,7 @@ import { useEffect, useRef, useState } from 'react';
 import { post } from '../api';
 import { useApp } from '../state';
 import type { CaseDetail, Dict } from '../types';
-import { ALERT } from './bits';
+import { ALERT, InfoTip } from './bits';
 import { MeasuresEditor, toRows } from './MeasuresEditor';
 import { fdate, money } from '../format';
 
@@ -168,7 +168,7 @@ export function FormEditor({ d, form, setForm, onPreview, unitId, accepting, ret
         const opts = boot.questionOptions[q.id] || [];
         const cur = token(q, form.answers[q.id]);
         const missing = showNeed && gaps?.questions.some((x: Dict) => x.id === q.id);
-        return <div key={q.id} className={'qa' + (missing ? ' need' : '')}><span>{q.text}</span><span className="yn">
+        return <div key={q.id} className={'qa' + (missing ? ' need' : '')}><span>{q.text} <InfoTip text={q.guidance} label={q.short} /></span><span className="yn">
           {q.type === 'multi' ? opts.map(o => <label key={o.id}><input type="checkbox" checked={(form.answers[q.id] || []).includes(o.id)}
             onChange={e => { const list = (form.answers[q.id] || []).filter((x: string) => x !== o.id); setIn('answers', q.id, e.target.checked ? [...list, o.id] : list.length ? list : undefined); }} /> {o.label}</label>)
             : q.type === 'single' ? <select aria-label={q.short || q.text} value={String(cur ?? '')} onChange={e => setIn('answers', q.id, e.target.value ? fromToken(q, e.target.value) : undefined)}>
@@ -180,7 +180,7 @@ export function FormEditor({ d, form, setForm, onPreview, unitId, accepting, ret
       {show('ready') && <div className="fallsec"><h3 style={{ margin: '0 0 4px' }}>Data readiness: is it feasible?</h3>{(R.readiness || []).filter((r: Dict) => r.enabled !== false).map((r: Dict) => {
         const cur = form.readiness[r.id];
         const missing = showNeed && gaps?.readiness.some((x: Dict) => x.id === r.id);
-        return <div key={r.id} className={'qa' + (missing ? ' need' : '')}><span>{r.text}</span><span className="yn">
+        return <div key={r.id} className={'qa' + (missing ? ' need' : '')}><span>{r.text} <InfoTip text={r.guidance} label={r.text} /></span><span className="yn">
           {[['yes', true, 'Yes'], ['no', false, 'No'], ['unknown', 'unknown', 'Not known']].map(([k, val, l]) =>
             <label key={String(k)}><input type="radio" name={'rd_' + r.id} checked={cur === val} onChange={() => setIn('readiness', r.id, val)} /> {String(l)}</label>)}
         </span></div>;
