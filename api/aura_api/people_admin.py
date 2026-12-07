@@ -62,6 +62,7 @@ CASE_COLUMNS = {
     "data required": "dataRequired",
     "alternatives": "alternatives", "alternatives considered": "alternatives",
     "cost of doing nothing": "costOfNothing", "if not approved": "costOfNothing",
+    "cost and/or risk if not approved": "costOfNothing", "estimated annual benefit value (usd)": "valueUSD",
     "executive sponsor": "sponsor", "sponsor": "sponsor",
     "budget source": "budgetSource", "budget": "budgetSource",
     "expected value per year (usd)": "valueUSD", "expected value per year": "valueUSD", "value per year": "valueUSD",
@@ -94,8 +95,8 @@ PEOPLE_TEMPLATE = [
 CASES_TEMPLATE = [
     ["ID", "Title", "Description", "Submitter email", "Business unit", "Owner email", "Executive sponsor",
      "Type of AI use case", "Who it reaches", "What it can do on its own", "Problem to solve", "Proposed solution",
-     "Business case", "Success metric", "Business process affected", "Who will use it", "Data required",
-     "Alternatives considered", "Cost of doing nothing", "Expected value per year (USD)", "One-time cost (USD)",
+     "Business case", "Success metric", "Business process affected", "Data required",
+     "Alternatives considered", "Cost and/or risk if not approved", "Estimated annual benefit value (USD)", "One-time cost (USD)",
      "Running cost (USD)", "Running cost is", "Budget source", "KPI name", "Unit", "Better when", "Pilot target",
      "Full target", "Warning threshold"],
     ["UC-90", "Example: draft maintenance summaries", "Summarize technician notes into a weekly report for the plant manager.",
@@ -103,13 +104,13 @@ CASES_TEMPLATE = [
      "Using an AI tool to analyze, write or research", "One department", "Gives advice only",
      "Weekly summaries take a supervisor about two hours.", "An approved AI assistant drafts the summary from the notes.",
      "Saves about 100 supervisor hours a year.", "Time to produce the weekly summary.", "Maintenance reporting",
-     "Maintenance supervisors", "Technician notes from the maintenance log", "Keep writing them by hand",
+     "Technician notes from the maintenance log", "Keep writing them by hand",
      "Supervisor time stays on reports", "12000", "0", "1200", "total, per year", "Operations budget",
      "Minutes to produce the summary", "", "lower", "20", "10", "90"],
     # A row with no ID and no title adds another KPI to the use case above it.
-    ["", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "",
+    ["", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "",
      "Edits needed per summary", "Count", "lower", "5", "", "15"],
-    ["", "Example: answer questions about product manuals"] + [""] * 28,
+    ["", "Example: answer questions about product manuals"] + [""] * 27,
 ]
 CASE_ID = re.compile(r"^[A-Za-z0-9][A-Za-z0-9-]{0,19}$")
 

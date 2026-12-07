@@ -133,7 +133,6 @@ export function FormEditor({ d, form, setForm, onPreview, unitId, accepting, ret
         <div className="field"><label htmlFor="uf_unitId">Business unit</label>
           <select id="uf_unitId" value={form.unitId || unitId || ''} onChange={e => set('unitId', e.target.value)}>
             {(R.units || []).map((u: Dict) => <option key={u.id} value={u.id}>{u.label}</option>)}</select><Help t="Decides your adoption advisor." /></div>
-        {T('users', 'Who will use it')}
         <div className={'field' + (need('ownerId') || need('owner') ? ' need' : '')}><label htmlFor="uf_ownerId">Owner (accountable, usually holds the budget)</label>
           <select id="uf_ownerId" value={ownerId} disabled={accepting} onChange={e => set('ownerId', e.target.value)}>
             {owners.map(p => <option key={p.id} value={p.id}>{p.name}, {p.title}</option>)}</select><Help t={ownerHint} /></div>
@@ -141,7 +140,7 @@ export function FormEditor({ d, form, setForm, onPreview, unitId, accepting, ret
           <input id="uf_sponsor" type="text" list="sponsorlist" autoComplete="off" value={form.sponsor ?? ''} placeholder="Start typing a name" onChange={e => set('sponsor', e.target.value)} />
           <datalist id="sponsorlist">{boot.people.filter(p => p.role !== 'admin').map(p => <option key={p.id} value={p.name}>{p.title}</option>)}</datalist>
           <Help t="Pick from the list or type a name that is not in it." /></div>
-        {N('valueUSD', 'Estimated annual value (USD)')}
+        {N('valueUSD', 'Estimated annual benefit value (USD)')}
       </div><Nav k="about" /></div>}
 
       {show('cost') && <div className="fallsec"><h3 style={{ margin: '0 0 4px' }}>Cost and budget</h3>
@@ -155,7 +154,7 @@ export function FormEditor({ d, form, setForm, onPreview, unitId, accepting, ret
         {T('budgetSource', 'Whose budget pays for it?', false, false, 'If the cost comes out of the IT budget, the owner should be IT.')}
         <div className={'field wide' + (need('alternatives') ? ' need' : '')}><label htmlFor="uf_alternatives">Alternatives considered, including doing it another way (optional) <button type="button" className="btn sm" style={{ marginLeft: 8 }} onClick={onExisting}>Existing solutions</button></label>
           <textarea id="uf_alternatives" value={form.alternatives ?? ''} onChange={e => set('alternatives', e.target.value)} /></div>
-        {T('costOfNothing', 'Cost and risk of carrying on as is if this is not approved (optional)', true, true)}
+        {T('costOfNothing', 'Cost and/or risk if not approved (optional)', true, true)}
         {preview?.budgetFlag && <p className="callout warn wide">The ongoing cost is {money(preview.budgetFlag.amount)} per user per month, above the {money(preview.budgetFlag.limit)} limit, so the budget gets extra scrutiny.</p>}
       </div><Nav k="cost" /></div>}
 

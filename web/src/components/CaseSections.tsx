@@ -97,7 +97,7 @@ export function UseCaseView({ d }: { d: CaseDetail }) {
           {c.toolId && <> · AI tool <a href={'#/tools/' + c.toolId}>{c.toolId}</a></>}</p>
         <dl className="dl">
           <dt>Type of AI use case</dt><dd>{type ? <span className="muted">{type.label}</span> : <NP />}</dd>
-          <D l="Problem" v={f.problem} /><D l="Proposed solution" v={f.solution} /><D l="Process" v={f.process} /><D l="Users" v={f.users} />
+          <D l="Problem" v={f.problem} /><D l="Proposed solution" v={f.solution} /><D l="Process" v={f.process} />{f.users ? <D l="Users" v={f.users} /> : null}
           <dt>Owner</dt><dd>{f.owner || (f.ownerId && name(f.ownerId)) || <NP />}{c.ownerAccepted ? <span className="muted small"> (signed off)</span>
             : c.signoff?.status === 'requested' ? <span className="muted small"> (awaiting sign-off)</span> : null}</dd>
           <D l="Sponsor" v={f.sponsor} />
@@ -106,7 +106,7 @@ export function UseCaseView({ d }: { d: CaseDetail }) {
         </dl>
       </div>
       <div className="card"><h2>Business value</h2>
-        <dl className="dl"><D l="Business case" v={f.businessCase} /><D l="Alternatives considered" v={f.alternatives} /><D l="If not approved" v={f.costOfNothing} /></dl>
+        <dl className="dl"><D l="Business case" v={f.businessCase} /><D l="Alternatives considered" v={f.alternatives} /><D l="Cost and/or risk if not approved" v={f.costOfNothing} /></dl>
         <RoiChart f={f} r={d.roi} />
         {d.budgetFlag && <p className="callout warn" style={{ marginTop: 8 }}>Running cost is {money(d.budgetFlag.amount)} per user per month, above the {money(d.budgetFlag.limit)} limit.</p>}
         <dl className="dl" style={{ marginTop: 12 }}><D l="Budget" v={f.budgetSource} /><D l="Success metric" v={f.successMetric} /></dl>

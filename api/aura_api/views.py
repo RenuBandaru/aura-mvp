@@ -656,7 +656,7 @@ def cases_csv(cases: list[dict], now: int) -> str:
     def day(ms):
         return datetime.fromtimestamp(ms / 1000, timezone.utc).strftime("%Y-%m-%d") if ms else ""
     rows = [["ID", "Title", "Proposed solution", "Stage", "Tier", "Inherent risk", "Residual risk", "Submitter", "Owner", "Sponsor",
-             "Annual value USD", "Cost USD", "Logged", "Due", "Days in stage", "Approval valid until", "Warning thresholds passed"]]
+             "Annual benefit value USD", "Cost USD", "Logged", "Due", "Days in stage", "Approval valid until", "Warning thresholds passed"]]
     for c in sorted(cases, key=lambda c: c["id"]):
         f, sc = c.get("form") or {}, c.get("scoring")
         rows.append([c["id"], c["title"], f.get("solution") or "", constants.STAGE_LABEL[c["stage"]],

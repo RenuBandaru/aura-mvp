@@ -625,7 +625,7 @@ class _Run:
             "Proposed solution: " + js_str(js_or(form.get("solution"), "Not provided")),
             "Tier: " + js_str(TIER_LABEL.get(c.get("tier"), UNDEF)) + ". Inherent risk " + js_str(sc.get("inherent", UNDEF)) + ", residual " + js_str(sc.get("residual", UNDEF))
             + " after " + str(len(form.get("controls") or [])) + " controls.",
-            "Value and cost: Estimated annual value $" + to_locale(v) + " against one-time cost $" + to_locale(cost) + " and ongoing cost $" + to_locale(ongoing) + " "
+            "Value and cost: Estimated annual benefit value $" + to_locale(v) + " against one-time cost $" + to_locale(cost) + " and ongoing cost $" + to_locale(ongoing) + " "
             + ONGOING_BASIS.get(form.get("ongoingBasis"), "") + ", paid from " + js_str(js_or(form.get("budgetSource"), "an unnamed budget"))
             + (". Budget scrutiny applies: per-user cost is above $" + js_str(bf["limit"]) + " a month" if bf else "") + ".",
             "Minimum tier rules applied: " + ("; ".join(raised) or "none") + ".",
