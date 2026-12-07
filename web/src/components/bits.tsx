@@ -65,7 +65,7 @@ export function DueCell({ row }: { row: CaseRow }) {
 /** Kept for pages that only need a plain due text. */
 export const DueText = DueCell;
 
-/** The warning chips build 27 shows on lists: missing answers, guardrails, stop limits, sign-off, budget. JavaScript gapChip and flagChips. */
+/** The warning chips build 27 shows on lists: missing answers, guardrails, warning thresholds, sign-off, budget. JavaScript gapChip and flagChips. */
 export function GapChips({ row }: { row: CaseRow }) {
   const g = row.gaps;
   return (
@@ -74,7 +74,7 @@ export function GapChips({ row }: { row: CaseRow }) {
       {g.newStops > 0 && <> <span className="chip bad" title="A guardrail now applies to this case">{ALERT} Guardrail applies</span></>}
       {g.other > 0 && <> <span className="chip warn" title="Some answers are missing, so the tier may be understated">{ALERT} Missing{g.other > 1 ? ` (${g.other})` : ''}</span></>}
       {row.awaitingSignoff && <> <span className="chip warn" title="The owner has to accept before it is submitted">Awaiting owner sign-off</span></>}
-      {row.stopFlags.length > 0 && <> <span className="chip bad" title="A KPI has passed its stop limit">{ALERT} Stop limit passed</span></>}
+      {row.stopFlags.length > 0 && <> <span className="chip bad" title="A KPI has passed its warning threshold">{ALERT} Warning threshold passed</span></>}
       {row.acceptanceExpired && <> <span className="chip warn" title="The approval period has ended">Acceptance expired</span></>}
       {row.notPermitted && <> <span className="chip bad" title="Rejected and marked not permitted">Not permitted</span></>}
       {row.budget && <> <span className="chip warn" title="Ongoing cost per user is above the limit">Budget scrutiny</span></>}

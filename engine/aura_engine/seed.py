@@ -40,7 +40,7 @@ FIN = {"panel_approve": "approve", "panel_waive": "waive", "panel_recommend": "a
 
 
 def M(name, direction, target, scale_up, stop) -> dict:
-    """One KPI: name, which direction is better, target, scale-up target (or None) and stop limit."""
+    """One KPI: name, which direction is better, target, scale-up target (or None) and warning threshold."""
     return {"name": name, "dir": direction, "target": target, "scaleUp": scale_up, "stop": stop}
 
 

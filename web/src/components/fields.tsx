@@ -7,7 +7,7 @@
 import type { Dict, Field } from '../types';
 import { useApp } from '../state';
 import { fdate } from '../format';
-import { MeasuresEditor, MeasureRow, toRows } from './MeasuresEditor';
+import { MeasuresEditor, MeasureRow, toRows, withUnit } from './MeasuresEditor';
 
 export type Values = Dict;
 
@@ -136,8 +136,8 @@ export function FieldView({ f, v, set, need }: { f: Field; v: Values; set: (k: s
 }
 
 /** KPIs as a small table: the submitter's proposal beside the editable KPIs. Build 27's kpiCompact. */
-export const KpiCompact = ({ ms }: { ms?: Dict[] }) => ms && ms.length ? <table className="kpic"><thead><tr><th>KPI</th><th>Better when</th><th className="num">Target</th><th className="num">Scale-up</th><th className="num">Stop limit</th></tr></thead>
-  <tbody>{ms.map((m, i) => <tr key={i}><td>{m.name}</td><td>{m.dir === 'higher' ? 'Higher' : 'Lower'}</td><td className="num">{m.target}</td><td className="num">{m.scaleUp == null || m.scaleUp === '' ? '-' : m.scaleUp}</td><td className="num">{m.stop}</td></tr>)}</tbody></table>
+export const KpiCompact = ({ ms }: { ms?: Dict[] }) => ms && ms.length ? <table className="kpic"><thead><tr><th>KPI</th><th>Better when</th><th className="num">Pilot target</th><th className="num">Full target</th><th className="num">Warning threshold</th></tr></thead>
+  <tbody>{ms.map((m, i) => <tr key={i}><td>{m.name}</td><td>{m.dir === 'higher' ? 'Higher' : 'Lower'}</td><td className="num">{withUnit(m.target, m.unit)}</td><td className="num">{withUnit(m.scaleUp, m.unit)}</td><td className="num">{withUnit(m.stop, m.unit)}</td></tr>)}</tbody></table>
   : <span className="muted small">None.</span>;
 
 const RISK_KIND: Record<string, string> = { declined: 'Control declined', unsupported: 'Control unsupported', missing: 'Not claimed', concern: 'Concern', condition: 'Condition' };

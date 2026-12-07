@@ -19,7 +19,7 @@ from __future__ import annotations
 
 from .constants import PEOPLE, TIER_LABEL, TIERS, BIAS_OPTS, by_id, t_idx, with_role
 from .consults import consult_needs, missing_required_consults, second_look_options
-from .controls import acceptance_expired, loose_threads, support_view, thread_sig
+from .controls import acceptance_expired, with_unit, loose_threads, support_view, thread_sig
 from .forms import form_diff
 from .jsx import UNDEF, date_string, js_or, js_str, nullish, truthy
 from .matching import ctl_applies
@@ -117,15 +117,15 @@ def actions_for(c: dict, actor: dict, ctx: dict) -> list[dict]:
         """One number field per approved KPI, named mv_<KPI id>."""
         ms = (c["acceptance"].get("measures") if truthy(c.get("acceptance")) else None) or []
         return [{"name": "mv_" + m["id"],
-                 "label": m["name"] + " (" + ("lower" if m.get("dir") == "lower" else "higher") + " is better; target " + js_str(m.get("target", UNDEF))
-                 + ", stop limit " + js_str(m.get("stop", UNDEF)) + ")" + ("" if req else " (optional)"),
+                 "label": m["name"] + " (" + ("lower" if m.get("dir") == "lower" else "higher") + " is better; pilot target " + with_unit(m.get("target", UNDEF), m.get("unit"))
+                 + ", warning threshold " + with_unit(m.get("stop", UNDEF), m.get("unit")) + ")" + ("" if req else " (optional)"),
                  "type": "number", "required": bool(req), "measure": True} for m in ms]
 
     def acceptance_fields() -> list[dict]:
         """The approval boundaries: KPIs, production limits, validity, and the production review cycle."""
         ac, prior = c.get("acceptance"), c.get("priorAcceptance")
         return [
-            {"name": "measures", "label": "KPIs (key performance indicators) and stop limits", "type": "measures", "required": True,
+            {"name": "measures", "label": "KPIs (key performance indicators) and warning thresholds", "type": "measures", "required": True,
              "value": js_or(ac.get("measures") if truthy(ac) else None, prior.get("measures") if truthy(prior) else None, form.get("measures"), []),
              "proposed": js_or(form.get("measures"), [])},
             {"name": "limits", "label": "Production controls, conditions, and limits (beyond the listed controls)", "type": "textarea", "required": True,
@@ -481,7 +481,7 @@ def actions_for(c: dict, actor: dict, ctx: dict) -> list[dict]:
     return out
 
 
-_LOG_INTRO = ("Enter the latest result for each KPI. The use case stays where it is. If a result passes its stop limit, the governance lead is "
+_LOG_INTRO = ("Enter the latest result for each KPI. The use case stays where it is. If a result passes its warning threshold, the governance lead is "
               "alerted and decides what happens next.")
 
 

@@ -9,7 +9,7 @@ import { get } from '../api';
 import { go, useApp } from '../state';
 import type { CaseDetail, Dict } from '../types';
 import { DAY, fdate, fdateShort, fdatetime, ago, money, nowMs, fdateY, tzName } from '../format';
-import { measuresText } from './MeasuresEditor';
+import { measuresText, withUnit } from './MeasuresEditor';
 import { ALERT } from './bits';
 
 const isBlank = (v: unknown) => v === '' || v == null || (typeof v === 'string' && !v.trim());
@@ -301,9 +301,9 @@ async function openFile(fileId: string) {
 // ---- Approved terms tab ----
 
 const KpiTable = ({ ms }: { ms: Dict[] }) => (
-  <div className="tablewrap"><table><thead><tr><th>KPI</th><th>Better when</th><th className="num">Target</th><th className="num">Scale-up</th><th className="num">Stop limit</th></tr></thead>
-    <tbody>{ms.map((m, i) => <tr key={i}><td>{m.name}</td><td>{m.dir === 'higher' ? 'Higher' : 'Lower'}</td><td className="num">{m.target}</td>
-      <td className="num">{m.scaleUp == null || m.scaleUp === '' ? '-' : m.scaleUp}</td><td className="num">{m.stop}</td></tr>)}</tbody></table></div>
+  <div className="tablewrap"><table><thead><tr><th>KPI</th><th>Better when</th><th className="num">Pilot target</th><th className="num">Full target</th><th className="num">Warning threshold</th></tr></thead>
+    <tbody>{ms.map((m, i) => <tr key={i}><td>{m.name}</td><td>{m.dir === 'higher' ? 'Higher' : 'Lower'}</td><td className="num">{withUnit(m.target, m.unit)}</td>
+      <td className="num">{withUnit(m.scaleUp, m.unit)}</td><td className="num">{withUnit(m.stop, m.unit)}</td></tr>)}</tbody></table></div>
 );
 
 /** The KPIs with their latest result and status, the approved boundaries, and the results recorded. JavaScript measuresCard. */
@@ -319,10 +319,10 @@ export function KpiCard({ d, embed }: { d: CaseDetail; embed?: boolean }) {
   if (!kpiShown(d, embed)) return null;
   const title = <>{a ? 'Approved KPIs and boundaries' : 'Proposed KPIs'} {!a && <span className="chip">Awaiting the approver</span>}</>;
   const body = <>
-    <div className="tablewrap"><table><thead><tr><th>KPI</th><th>Direction</th><th className="num">Target</th><th className="num">Scale-up</th><th className="num">Stop limit</th><th className="num">Latest</th><th>Status</th></tr></thead><tbody>
+    <div className="tablewrap"><table><thead><tr><th>KPI</th><th>Direction</th><th className="num">Pilot target</th><th className="num">Full target</th><th className="num">Warning threshold</th><th className="num">Latest</th><th>Status</th></tr></thead><tbody>
       {k.rows.map((r, i) => <tr key={i}><td>{r.name}{r.edited && <> <span className="chip auto" title="The approver changed this from the submitter's proposal">Edited by approver</span></>}</td>
-        <td>{r.dir} is better</td><td className="num">{r.target}</td><td className="num">{r.scaleUp == null ? '-' : r.scaleUp}</td><td className="num">{r.stop}</td>
-        <td className="num">{r.value == null ? <span className="muted">No result yet</span> : r.value}</td>
+        <td>{r.dir} is better</td><td className="num">{withUnit(r.target, r.unit)}</td><td className="num">{withUnit(r.scaleUp, r.unit)}</td><td className="num">{withUnit(r.stop, r.unit)}</td>
+        <td className="num">{r.value == null ? <span className="muted">No result yet</span> : withUnit(r.value, r.unit)}</td>
         <td>{r.state && <span className={'chip ' + (r.state === 'stop' ? 'bad' : r.state === 'short' ? 'warn' : 'ok')}>{r.stateLabel}</span>}</td></tr>)}
     </tbody></table></div>
     {a ? <>

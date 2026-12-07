@@ -145,7 +145,7 @@ def test_import_cases_fills_the_form_and_adds_kpi_rows(api):
     api("POST", "/api/admin/clear")
     csv = ("ID,Title,Submitter email,Owner email,Executive sponsor,Type of AI use case,Who it reaches,What it can do on its own,"
            "Problem to solve,Expected value per year (USD),One-time cost (USD),Running cost (USD),Running cost is,"
-           "KPI name,Better when,Target,Scale-up target,Stop limit,Vendor contact\r\n"
+           "KPI name,Better when,Target,Scale-up target,Warning threshold,Vendor contact\r\n"
            "UC-21,Example invoice capture,p_dana,Marcus Lee,Example sponsor,vendor,Customers or the public,Acts on its own,"
            "Typing invoices by hand,\"$70,000\",29250,35000,\"total, per year\",Invoices read without a person (%),higher,80,90,35,someone\r\n"
            ",,,,,,,,,,,,,Errors per 100 invoices,lower,2,,5,\r\n")
@@ -163,7 +163,7 @@ def test_import_cases_fills_the_form_and_adds_kpi_rows(api):
 
 def test_import_cases_lists_every_bad_value_and_changes_nothing(api):
     before = len(api("GET", "/api/cases")[1])
-    csv = ("Title,Submitter email,Owner email,Who it reaches,One-time cost (USD),KPI name,Better when,Target,Stop limit\r\n"
+    csv = ("Title,Submitter email,Owner email,Who it reaches,One-time cost (USD),KPI name,Better when,Target,Warning threshold\r\n"
            "Example A,Dana Whitfield,Demo admin,Everyone,lots,Speed,faster,10,5\r\n"
            ",,,,,Errors,lower,5,2\r\n")
     out = api("POST", "/api/admin/cases/import", body={"csv": csv})[1]
@@ -172,7 +172,7 @@ def test_import_cases_lists_every_bad_value_and_changes_nothing(api):
         "Row 2: Who it reaches \"Everyone\" is not one of: One department; Several departments, or an entire business unit; Whole company; Customers or the public.",
         "Row 2: Demo admin cannot be the owner (Demo admin).",
         "Row 2: Better when must be higher or lower for KPI \"Speed\".",
-        'Row 3: KPI "Errors": where lower is better, the stop limit must be above the target.']
+        'Row 3: KPI "Errors": where lower is better, the warning threshold must be above the pilot target.']
     assert len(api("GET", "/api/cases")[1]) == before
 
 
@@ -199,3 +199,13 @@ def test_migrate_renames_old_adviser_spelling():
     assert new["rules"]["units"][0] == {"id": "u", "advisorId": "p1"}
     assert new["cases"][0]["advisorId"] == "p1" and "adviserId" not in new["cases"][0]
     assert new["cases"][0]["audit"][0]["note"] == "The adviser is now X."  # audit text untouched
+
+
+def test_kpi_unit_is_kept_and_checked():
+    from aura_engine.controls import parse_measures, with_unit
+    from aura_engine.errors import EngineError
+    m = parse_measures([{"name": "Hours saved", "unit": "hours", "dir": "higher", "target": 10, "stop": 2}], True)[0]
+    assert m["unit"] == "Hours" and with_unit(10, m["unit"]) == "10 hours" and with_unit(5, "$") == "$5"
+    assert "unit" not in parse_measures([{"name": "Plain", "target": 1, "stop": 2}], True)[0]
+    with pytest.raises(EngineError):
+        parse_measures([{"name": "Bad", "unit": "minutes", "target": 1, "stop": 2}], True)

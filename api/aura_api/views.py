@@ -98,7 +98,7 @@ def why_text(c: dict, person: dict, ctx: dict) -> str:
         return constants.by_id(so.get("requestedBy"))["name"] + " asks you to sign off as owner."
     flags = E.measure_flags(c)
     if flags:
-        return "A stop limit was passed: " + ", ".join(r["m"]["name"] for r in flags) + "."
+        return "A warning threshold was passed: " + ", ".join(r["m"]["name"] for r in flags) + "."
     if E.acceptance_expired(c, now):
         return "The approval has expired. Renew it or reassess."
     if c.get("returned") and c["stage"] == "use_case":
@@ -201,7 +201,7 @@ def kpi_view(c: dict) -> dict:
     form, a = c.get("form") or {}, c.get("acceptance")
     prop = form.get("measures") or []
     same = lambda p, m: (p.get("name") == m.get("name") and p.get("dir") == m.get("dir") and p.get("target") == m.get("target")  # noqa: E731
-                         and p.get("stop") == m.get("stop") and p.get("scaleUp") == m.get("scaleUp"))
+                         and p.get("stop") == m.get("stop") and p.get("scaleUp") == m.get("scaleUp") and p.get("unit") == m.get("unit"))
     board = E.measure_board(c) if a else [{"m": m, "value": None, "state": None} for m in prop]
     rows = [{**r["m"], "value": r["value"], "state": r["state"], "stateLabel": controls.MEAS_STATE.get(r["state"]) if r["state"] else None,
              "edited": bool(a) and not any(same(p, r["m"]) for p in prop)} for r in board]
@@ -212,7 +212,7 @@ def kpi_view(c: dict) -> dict:
             m = next((k for k in (a or {}).get("measures") or [] if k.get("id") == mid), None)
             st = controls.measure_state(m, v) if m else None
             if m:
-                bits.append(m["name"] + " " + str(v) + (" (" + controls.MEAS_STATE[st].lower() + ")" if st else ""))
+                bits.append(m["name"] + " " + controls.with_unit(v, m.get("unit")) + (" (" + controls.MEAS_STATE[st].lower() + ")" if st else ""))
         hist.append({"at": x.get("at"), "by": x.get("by"), "text": "; ".join(bits)})
     return {"rows": rows, "history": hist, "approved": bool(a),
             "proposed": (a or {}).get("proposed") or [] if a else [],
@@ -405,7 +405,7 @@ def submit_gaps(form: dict, rules: dict) -> dict:
     g = E.form_gaps(form, rules)
     fields = [x["label"] for x in FORM_FIELDS if is_blank(form.get(x["k"]))]
     if not form.get("measures"):
-        fields.append("At least one KPI with a target and a stop limit")
+        fields.append("At least one KPI with a pilot target and a warning threshold")
     fields += ["Claim the required control: " + n["text"] for n in E.unclaimed_required(form, rules)]
     claimed = form.get("controls") or []
     for k in sorted(_required_confirmers_missing(form, rules), key=lambda k: claimed.index(k["id"])):
@@ -581,10 +581,10 @@ def _money_short(n: float) -> str:
 
 
 def alert_rows(cases: list[dict], now: int) -> list[dict]:
-    """Cases past a KPI stop limit or with an expired approval. JavaScript ``alertsCard``."""
+    """Cases past a KPI warning threshold or with an expired approval. JavaScript ``alertsCard``."""
     rows = []
     for c in cases:
-        items = [f"Stop limit passed: {r['m']['name']} (latest result {r['value']}, "
+        items = [f"Warning threshold passed: {r['m']['name']} (latest result {r['value']}, "
                  f"{'above' if r['m'].get('dir') == 'lower' else 'below'} the limit of {r['m']['stop']})" for r in E.measure_flags(c)]
         if E.acceptance_expired(c, now):
             items.append("Approval expired " + short_date(c["acceptance"]["validUntil"]))
@@ -656,7 +656,7 @@ def cases_csv(cases: list[dict], now: int) -> str:
     def day(ms):
         return datetime.fromtimestamp(ms / 1000, timezone.utc).strftime("%Y-%m-%d") if ms else ""
     rows = [["ID", "Title", "Proposed solution", "Stage", "Tier", "Inherent risk", "Residual risk", "Submitter", "Owner", "Sponsor",
-             "Annual value USD", "Cost USD", "Logged", "Due", "Days in stage", "Approval valid until", "Stop limits passed"]]
+             "Annual value USD", "Cost USD", "Logged", "Due", "Days in stage", "Approval valid until", "Warning thresholds passed"]]
     for c in sorted(cases, key=lambda c: c["id"]):
         f, sc = c.get("form") or {}, c.get("scoring")
         rows.append([c["id"], c["title"], f.get("solution") or "", constants.STAGE_LABEL[c["stage"]],

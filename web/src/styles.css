@@ -419,7 +419,7 @@ tr.alertrow td:first-child { border-left: 5px solid #b3261e; }
 .riskline { font-size: 18px; margin: 8px 0 2px; } .riskline b { font-size: 22px; }
 .apop.wide { top: 10vh; height: min(84vh, 820px); max-height: 84vh; }
 
-.mrow { grid-template-columns: minmax(0, 2.2fr) minmax(0, 1.3fr) repeat(3, minmax(0, 1fr)) 34px; }
+.mrow { grid-template-columns: minmax(0, 2.2fr) minmax(0, 0.8fr) minmax(0, 1.3fr) repeat(3, minmax(0, 1fr)) 34px; }
 .mrow .kpidel { padding: 2px 8px; line-height: 1; font-size: 18px; }
 .apop.wide .pbody { padding: 6px 12px 8px 8px; }
 .ovt td.ovc { text-align: center; width: 60px; } .ovt td.ovc input { width: 20px; height: 20px; }

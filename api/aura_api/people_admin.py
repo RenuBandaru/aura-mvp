@@ -73,14 +73,17 @@ CASE_COLUMNS = {
     "what it can do on its own": "autonomy", "autonomy": "autonomy",
     "owner": "owner", "owner email": "owner",
     "kpi": "kpiName", "kpi name": "kpiName", "better when": "kpiDir", "kpi better when": "kpiDir",
-    "target": "kpiTarget", "kpi target": "kpiTarget", "scale-up target": "kpiScaleUp", "kpi scale-up target": "kpiScaleUp",
-    "stop limit": "kpiStop", "kpi stop limit": "kpiStop",
+    "target": "kpiTarget", "kpi target": "kpiTarget", "pilot target": "kpiTarget", "kpi pilot target": "kpiTarget",
+    "scale-up target": "kpiScaleUp", "kpi scale-up target": "kpiScaleUp", "full target": "kpiScaleUp",
+    "full target (optional)": "kpiScaleUp", "kpi full target": "kpiScaleUp",
+    "warning threshold": "kpiStop", "kpi warning threshold": "kpiStop", "stop limit": "kpiStop", "kpi stop limit": "kpiStop",
+    "unit": "kpiUnit", "kpi unit": "kpiUnit",
 }
 TEXT_FIELDS = ("problem", "solution", "businessCase", "successMetric", "process", "users", "dataRequired", "alternatives",
                "costOfNothing", "sponsor", "budgetSource")
 MONEY_FIELDS = ("valueUSD", "costUSD", "ongoingCostUSD")
 OWNER_ROLES = ("submitter", "stakeholder", "exec")  # who the form lets you pick as owner
-KPI_KEYS = ("kpiName", "kpiDir", "kpiTarget", "kpiScaleUp", "kpiStop")
+KPI_KEYS = ("kpiName", "kpiUnit", "kpiDir", "kpiTarget", "kpiScaleUp", "kpiStop")
 
 PEOPLE_TEMPLATE = [
     ["Name", "Email", "Role", "Business unit", "Title or area"],
@@ -93,8 +96,8 @@ CASES_TEMPLATE = [
      "Type of AI use case", "Who it reaches", "What it can do on its own", "Problem to solve", "Proposed solution",
      "Business case", "Success metric", "Business process affected", "Who will use it", "Data required",
      "Alternatives considered", "Cost of doing nothing", "Expected value per year (USD)", "One-time cost (USD)",
-     "Running cost (USD)", "Running cost is", "Budget source", "KPI name", "Better when", "Target", "Scale-up target",
-     "Stop limit"],
+     "Running cost (USD)", "Running cost is", "Budget source", "KPI name", "Unit", "Better when", "Pilot target",
+     "Full target", "Warning threshold"],
     ["UC-90", "Example: draft maintenance summaries", "Summarize technician notes into a weekly report for the plant manager.",
      "alex.sample@example.com", "Plant operations and manufacturing", "alex.sample@example.com", "Example sponsor",
      "Using an AI tool to analyze, write or research", "One department", "Gives advice only",
@@ -102,11 +105,11 @@ CASES_TEMPLATE = [
      "Saves about 100 supervisor hours a year.", "Time to produce the weekly summary.", "Maintenance reporting",
      "Maintenance supervisors", "Technician notes from the maintenance log", "Keep writing them by hand",
      "Supervisor time stays on reports", "12000", "0", "1200", "total, per year", "Operations budget",
-     "Minutes to produce the summary", "lower", "20", "10", "90"],
+     "Minutes to produce the summary", "", "lower", "20", "10", "90"],
     # A row with no ID and no title adds another KPI to the use case above it.
     ["", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "",
-     "Edits needed per summary", "lower", "5", "", "15"],
-    ["", "Example: answer questions about product manuals"] + [""] * 27,
+     "Edits needed per summary", "Count", "lower", "5", "", "15"],
+    ["", "Example: answer questions about product manuals"] + [""] * 28,
 ]
 CASE_ID = re.compile(r"^[A-Za-z0-9][A-Za-z0-9-]{0,19}$")
 
@@ -436,7 +439,8 @@ def _kpi(raw: dict, problems: list[str]) -> dict | None:
         return None
     try:
         m = parse_measures([{"name": raw["kpiName"], "dir": direction, "target": raw.get("kpiTarget", ""),
-                             "scaleUp": raw.get("kpiScaleUp", ""), "stop": raw.get("kpiStop", "")}], True)
+                             "scaleUp": raw.get("kpiScaleUp", ""), "stop": raw.get("kpiStop", ""),
+                             "unit": raw.get("kpiUnit", "")}], True)
     except EngineError as e:
         problems.append(e.message)
         return None

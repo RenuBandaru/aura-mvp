@@ -150,7 +150,7 @@ def thread_sig(t: dict) -> str:
 
 MEASURE_SLOTS = 4
 MEAS_DIR = {"lower": "Lower is better", "higher": "Higher is better"}
-MEAS_STATE = {"stop": "Stop limit passed", "scale": "Scale-up target reached", "met": "Target met", "short": "Below target"}
+MEAS_STATE = {"stop": "Warning threshold passed", "scale": "Full target reached", "met": "Target met", "short": "Below target"}
 
 
 def _num_or_none(v):
@@ -160,10 +160,25 @@ def _num_or_none(v):
     return to_num(v)
 
 
+KPI_UNITS = ["$", "%", "Count", "Hours"]
+
+
+def with_unit(v, unit) -> str:
+    """A KPI value as text with its unit: $10, 10%, 10 count, 10 hours. A KPI with no unit shows the number only."""
+    t = js_str(v)
+    if unit == "$":
+        return "$" + t
+    if unit == "%":
+        return t + "%"
+    if unit in ("Count", "Hours"):
+        return t + " " + unit.lower()
+    return t
+
+
 def parse_measures(rows, strict: bool = False) -> list[dict]:
     """Check and tidy the KPI rows typed by a submitter or an approver. Blank rows are skipped. JavaScript ``parseMeasures``.
 
-    With ``strict``, each KPI needs a target and a stop limit on the right side of the target,
+    With ``strict``, each KPI needs a pilot target and a warning threshold on the right side of the target,
     and a scale-up target (if any) at least as good as the target. Raises EngineError otherwise.
     """
     out = []
@@ -173,21 +188,27 @@ def parse_measures(rows, strict: bool = False) -> list[dict]:
             continue
         m = {"id": js_or(r.get("id"), "m" + str(i + 1)), "name": name, "dir": "higher" if r.get("dir") == "higher" else "lower",
              "target": _num_or_none(r.get("target", UNDEF)), "scaleUp": _num_or_none(r.get("scaleUp", UNDEF)), "stop": _num_or_none(r.get("stop", UNDEF))}
+        unit = js_str(js_or(r.get("unit"), "")).strip()
+        if unit:
+            match = next((u for u in KPI_UNITS if u.lower() == unit.lower()), None)
+            if not match:
+                raise EngineError('KPI "' + name + '": the unit must be one of ' + ", ".join(KPI_UNITS) + '.')
+            m["unit"] = match  # a label only: it never changes a calculation
         if strict:
             if m["target"] is None or m["stop"] is None:
-                raise EngineError('KPI "' + name + '" needs a number for its target and for its stop limit.')
+                raise EngineError('KPI "' + name + '" needs a number for its pilot target and for its warning threshold.')
             if m["dir"] == "lower" and not (m["stop"] > m["target"]):
-                raise EngineError('KPI "' + name + '": where lower is better, the stop limit must be above the target.')
+                raise EngineError('KPI "' + name + '": where lower is better, the warning threshold must be above the pilot target.')
             if m["dir"] == "higher" and not (m["stop"] < m["target"]):
-                raise EngineError('KPI "' + name + '": where higher is better, the stop limit must be below the target.')
+                raise EngineError('KPI "' + name + '": where higher is better, the warning threshold must be below the pilot target.')
             if m["scaleUp"] is not None and ((m["dir"] == "lower" and m["scaleUp"] > m["target"]) or (m["dir"] == "higher" and m["scaleUp"] < m["target"])):
-                raise EngineError('KPI "' + name + '": the scale-up target must be at least as good as the target.')
+                raise EngineError('KPI "' + name + '": the full target must be at least as good as the pilot target.')
         out.append(m)
     return out
 
 
 def measure_state(m: dict, v):
-    """'stop' (past the stop limit), 'scale' (reached scale-up), 'met', 'short', or None. JavaScript ``measureState``."""
+    """'stop' (past the warning threshold), 'scale' (reached scale-up), 'met', 'short', or None. JavaScript ``measureState``."""
     if nullish(v) or is_nan(v):
         return None
     v = to_num(v)
@@ -216,7 +237,7 @@ def measure_board(c: dict) -> list[dict]:
 
 
 def measure_flags(c: dict) -> list[dict]:
-    """KPIs past their stop limit, for cases in pilot or production. JavaScript ``measureFlags``."""
+    """KPIs past their warning threshold, for cases in pilot or production. JavaScript ``measureFlags``."""
     return [r for r in measure_board(c) if r["state"] == "stop"] if c.get("stage") in ("pilot", "production") else []
 
 

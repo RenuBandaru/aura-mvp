@@ -15,7 +15,7 @@ function mailTag(m: Dict): [string, string] {
   if (/^(Consult requested|Your input is welcome)/i.test(sj)) return MAIL_TAGS.consult;
   if (/^Returned|declined sign-off|needs rework/i.test(sj)) return MAIL_TAGS.return;
   if (/^(Closed|Training reminder)/i.test(sj)) return /^Closed/i.test(sj) ? MAIL_TAGS.close : MAIL_TAGS.reminder;
-  if (/stop limit/i.test(sj)) return MAIL_TAGS.alert;
+  if (/warning threshold/i.test(sj)) return MAIL_TAGS.alert;
   return MAIL_TAGS[m.kind] || MAIL_TAGS.notice;
 }
 function mailHtml(m: Dict): string {

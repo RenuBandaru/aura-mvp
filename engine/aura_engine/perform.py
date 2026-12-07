@@ -25,7 +25,7 @@ from .actions import actions_for
 from .audit import seal_audit
 from .constants import BIAS_OPTS, DAY, TIER_LABEL, by_id, lead_id, t_idx, with_role
 from .consults import consult_needs
-from .controls import (EVIDENCE_EXT, EVIDENCE_MAX, EVIDENCE_TYPES, MEAS_STATE, ctl_applies, loose_threads, measure_state, parse_measures,
+from .controls import (EVIDENCE_EXT, with_unit, EVIDENCE_MAX, EVIDENCE_TYPES, MEAS_STATE, ctl_applies, loose_threads, measure_state, parse_measures,
                        support_view, thread_sig)
 from .errors import EngineError
 from .forms import ONGOING_BASIS, budget_flag, changed_fields, form_diff, three_year_roi
@@ -278,7 +278,7 @@ class _Run:
         prod = c.get("production")
         lines.append("Review cycle: every " + js_str(js_or(ac.get("prodReviewDays"), R["reviewCadenceDays"].get(c.get("tier"), UNDEF))) + " days in production"
                      + (". Next review: " + d(prod.get("nextReviewAt", UNDEF)) + "." if truthy(prod) else ", starting when it is promoted to production."))
-        kpis = "; ".join(m["name"] + " (target " + js_str(m.get("target", UNDEF)) + ", stop limit " + js_str(m.get("stop", UNDEF)) + ")" for m in js_or(ac.get("measures"), []))
+        kpis = "; ".join(m["name"] + " (pilot target " + with_unit(m.get("target", UNDEF), m.get("unit")) + ", warning threshold " + with_unit(m.get("stop", UNDEF), m.get("unit")) + ")" for m in js_or(ac.get("measures"), []))
         lines.append("KPIs: " + (kpis or "none."))
         sv = support_view(c, R)
         stl = {"confirmed": "confirmed", "evidence": "supported by evidence", "declined": "declined"}
@@ -313,7 +313,7 @@ class _Run:
         c, inp, R = self.c, self.inp, self.R
         ms = parse_measures(inp.get("measures"), True)
         if not ms:
-            raise EngineError("Record at least one KPI with a target and a stop limit.")
+            raise EngineError("Record at least one KPI with a pilot target and a warning threshold.")
         for i, m in enumerate(ms):
             m["id"] = "m" + str(i + 1)
         vd = js_round(to_num(inp.get("validDays", UNDEF)))
@@ -333,7 +333,7 @@ class _Run:
         return " Approved for " + js_str(vd) + " days, production review every " + js_str(pd) + " days, " + str(len(ms)) + " KPI" + ("s" if len(ms) > 1 else "") + "."
 
     def record_meas(self) -> str:
-        """Read typed KPI results (fields mv_<id>) onto the case, alert the lead past a stop limit, and return audit text. JavaScript ``recordMeas``."""
+        """Read typed KPI results (fields mv_<id>) onto the case, alert the lead past a warning threshold, and return audit text. JavaScript ``recordMeas``."""
         c = self.c
         ms = (c["acceptance"].get("measures") if truthy(c.get("acceptance")) else None) or []
         values, bits, stops = {}, [], []
@@ -346,15 +346,15 @@ class _Run:
             n = to_num(raw)
             values[m["id"]] = n
             st = measure_state(m, n)
-            bits.append(m["name"] + " " + js_str(n) + " (" + MEAS_STATE[st].lower() + ")")
+            bits.append(m["name"] + " " + with_unit(n, m.get("unit")) + " (" + MEAS_STATE[st].lower() + ")")
             if st == "stop":
                 stops.append(m["name"])
         if not bits:
             return ""
         c["measurements"] = js_or(c.get("measurements"), []) + [{"at": self.now, "by": self.actor["id"], "stage": c["stage"], "values": values}]
         if stops:
-            self.mail(self.lead["id"], "Stop limit passed: " + js_str(c.get("title", UNDEF)),
-                      "A KPI result passed its stop limit: " + ", ".join(stops) + ". Review the case and decide whether to rework, reassess or reject.", "alert")
+            self.mail(self.lead["id"], "Warning threshold passed: " + js_str(c.get("title", UNDEF)),
+                      "A KPI result passed its warning threshold: " + ", ".join(stops) + ". Review the case and decide whether to rework, reassess or reject.", "alert")
         return " Measured: " + "; ".join(bits) + "."
 
     def start_pilot(self, scope: str, days) -> None:

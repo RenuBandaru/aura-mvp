@@ -159,8 +159,8 @@ export function FormEditor({ d, form, setForm, onPreview, unitId, accepting, ret
         {preview?.budgetFlag && <p className="callout warn wide">The ongoing cost is {money(preview.budgetFlag.amount)} per user per month, above the {money(preview.budgetFlag.limit)} limit, so the budget gets extra scrutiny.</p>}
       </div><Nav k="cost" /></div>}
 
-      {show('measures') && <div className="fallsec"><h3 style={{ margin: '0 0 4px' }}>KPIs: how will we know it works, and when should we stop?</h3>
-        <p className="muted small" style={{ marginBottom: 6 }}>Propose up to four KPIs (key performance indicators). The approver can edit them. Each needs a target and a stop limit: if the result passes the stop limit, the case is flagged automatically.</p>
+      {show('measures') && <div className="fallsec"><h3 style={{ margin: '0 0 4px' }}>KPIs: how will we know it works, and when should we take a closer look?</h3>
+        <p className="muted small" style={{ marginBottom: 6 }}>Propose up to four KPIs (key performance indicators). The approver can edit them. Each needs a pilot target and a warning threshold. If a result passes the warning threshold, the governance lead is alerted and decides what to do. The unit is a label only.</p>
         <MeasuresEditor idPrefix="uf_" rows={form.measures} onChange={r => set('measures', r)} minRows={!c.triage && !c.returned && !c.priorAcceptance && !c.acceptance ? 1 : 0} /><Nav k="measures" /></div>}
 
       {show('risk') && <div className="fallsec"><h3 style={{ margin: '0 0 4px' }}>Reach and autonomy</h3>

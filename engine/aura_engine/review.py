@@ -129,7 +129,7 @@ def rev_blockers(c: dict, rules: dict) -> dict:
 
 TERM_LABEL = {"scope": "Pilot scope and conditions", "days": "Pilot review days", "waiver": "Reason for waiving the pilot",
               "limits": "Production controls and conditions", "validDays": "Approval validity", "prodDays": "Production review period",
-              "measures": "KPIs and stop limits", "overrides": "Accepted risks"}
+              "measures": "KPIs and warning thresholds", "overrides": "Accepted risks"}
 
 
 def term_defaults(c: dict, rules: dict) -> dict:
@@ -215,10 +215,10 @@ def terms_gaps(c: dict, rules: dict, dec) -> list[str]:
     try:
         ms = parse_measures(js_or(draft_ms, term_defaults(c, rules)["measures"]), True)
     except EngineError as e:
-        g.append("KPIs and stop limits (" + strip_end(e.message, r"\.") + ")")
+        g.append("KPIs and warning thresholds (" + strip_end(e.message, r"\.") + ")")
         ms = None
     if ms is not None and not ms:
-        g.append("At least one KPI with a target and a stop limit")
+        g.append("At least one KPI with a pilot target and a warning threshold")
     if not t["limits"]:
         g.append(TERM_LABEL["limits"])
     if not (to_num(t["validDays"]) > 0):
