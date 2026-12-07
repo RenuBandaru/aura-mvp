@@ -24,7 +24,7 @@ from aura_engine.rules import norm_rules
 from aura_engine.tools import TOOL_STATUS, next_tool_id
 from aura_engine.jsx import clone
 
-from . import rules_admin, views
+from . import org, rules_admin, views
 from .store import Store, clock_ms
 
 DAY_MS = 86400000
@@ -194,15 +194,45 @@ def reminder_sweep(store: Store, pid: str) -> dict:
     return {"casesReminded": n}
 
 
-def reset(store: Store, pid: str) -> dict:
+def reset(store: Store, pid: str, dataset: str = "sample") -> dict:
+    """Reset the use cases together with the organization and people (they point to each other).
+
+    ``sample``: the invented sample use cases, people, organization and rules. ``blank``: no use cases,
+    AI tools, files, units or people except the demo admin; the rules and their versions are kept, so a
+    new organization can be imported and real use cases entered. Resetting the rules is separate."""
     if person(pid)["role"] != "admin":
         raise EngineError("Only the demo admin can reset the data.")
+    if dataset not in ("sample", "blank"):
+        raise EngineError("Choose the sample data or a blank start.")
     with store.lock:
         prev = store.data.get("meta", {}).get("adminLog") or []
-        store.reset()
-        store.log_admin(pid, "Reset to sample data", prev)
+        if dataset == "sample":
+            store.reset()
+            store.log_admin(pid, "Reset to sample data", prev)
+        else:
+            admin = next((dict(p) for p in store.people if p["id"] == "p_admin"), None) or dict(constants.by_id("p_admin"))
+            admin["unit"] = ""
+            store.replace_all({"cases": [], "tools": [], "files": [], "rules": store.saved_rules,
+                               "versions": store.data.get("versions") or [], "people": [admin], "org": org.blank(),
+                               "meta": {"clockOffsetMs": 0, "seededAt": store.now(), "training": {}}})
+            store.log_admin(pid, "Reset to a blank start: no use cases, organization or people", prev)
         store.save()
     return {"ok": True}
+
+
+def reset_rules(store: Store, pid: str) -> dict:
+    """Replace the rules with the default rules, saved as a new version so the history stays complete."""
+    actor = _admin(pid)
+    with store.lock:
+        rules = org.strip_org(norm_rules(E.default_rules()))
+        v = rules_admin.check(rules, store.saved_rules, store.cases)
+        n = store.rules_version() + 1
+        store.data.setdefault("versions", []).append({"n": n, "at": store.now(), "by": actor["id"], "reason": "Reset to the default rules",
+                                                      "summary": v["changes"] or ["No setting changed."], "json": E.js_json(rules)})
+        store.data["rules"] = rules
+        store.log_admin(pid, "Reset the rules to the defaults (version " + str(n) + ")")
+        store.save()
+    return {"ok": True, "version": n}
 
 
 def set_clock(store: Store, pid: str, days) -> dict:
@@ -232,7 +262,7 @@ def admin_info(store: Store, pid: str) -> dict:
 def audit_log(store: Store, pid: str, who: str | None = None, q: str | None = None) -> dict:
     """The Audit log page: entries newest first, filtered, plus how many matched in all."""
     viewer = person(pid)
-    rows = views.filter_audit(views.audit_entries(store.cases, viewer), who, q)
+    rows = views.filter_audit(views.audit_entries(_audit_sources(store), viewer), who, q)
     return {"entries": rows[:views.AUDIT_PAGE], "total": len(rows)}
 
 
@@ -246,7 +276,13 @@ def verify_audit_trail(store: Store, pid: str) -> dict:
 
 def audit_export(store: Store, pid: str) -> dict:
     """The whole Audit log as CSV text. The browser turns it into a file download."""
-    return {"filename": "audit-log.csv", "csv": views.audit_csv(store.cases, person(pid))}
+    return {"filename": "audit-log.csv", "csv": views.audit_csv(_audit_sources(store), person(pid))}
+
+
+def _audit_sources(store: Store) -> list[dict]:
+    """Every case, plus the organization's own log (changes to units, advisors and experts) shown as one more source."""
+    log = store.data["meta"].get("orgAudit") or []
+    return store.cases + ([{"id": "ORGANIZATION", "title": "Organization", "audit": log}] if log else [])
 
 
 def tamper(store: Store, pid: str) -> dict:
@@ -351,14 +387,14 @@ def rules_page(store: Store, pid: str) -> dict:
     for c in store.cases:
         n = (c.get("scoring") or {}).get("rv")
         scored[n] = scored.get(n, 0) + 1
-    return {"rules": store.rules, "version": store.rules_version(), "defaults": E.default_rules(), "labels": rules_admin.labels(),
+    return {"rules": org.strip_org(store.saved_rules), "version": store.rules_version(), "defaults": org.strip_org(E.default_rules()), "labels": rules_admin.labels(),
             "versions": [{"n": v["n"], "at": v["at"], "by": v["by"], "byName": constants.by_id(v["by"])["name"], "reason": v["reason"],
                           "summary": v.get("summary") or [], "casesScored": scored.get(v["n"], 0)} for v in versions]}
 
 
 def rules_inspect(store: Store, pid: str, draft: dict) -> dict:
     _admin(pid)
-    return rules_admin.inspect(_draft(draft), store.rules, store.cases)
+    return rules_admin.inspect(_draft(draft), store.saved_rules, store.cases)
 
 
 def rules_apply_item(store: Store, pid: str, body: dict) -> dict:
@@ -369,7 +405,7 @@ def rules_apply_item(store: Store, pid: str, body: dict) -> dict:
 
 def rules_check(store: Store, pid: str, draft: dict) -> dict:
     _admin(pid)
-    return {**rules_admin.check(_draft(draft), store.rules, store.cases), "nextVersion": store.rules_version() + 1}
+    return {**rules_admin.check(_draft(draft), store.saved_rules, store.cases), "nextVersion": store.rules_version() + 1}
 
 
 def rules_what_if(store: Store, pid: str, body: dict) -> dict:
@@ -399,10 +435,10 @@ def rules_import(store: Store, pid: str, text) -> dict:
         raise EngineError("These are not AURA rules: the questions, rules, tiers or deadlines are missing. "
                           "Use a file made with Export rules, or a full AURA backup.")
     try:
-        draft = norm_rules(o)
+        draft = org.strip_org(norm_rules(o))
     except Exception as e:  # noqa: BLE001  (any malformed part ends the import with a message)
         raise EngineError("The rules could not be read: " + str(e))
-    return {"rules": draft, "check": rules_admin.check(draft, store.rules, store.cases)}
+    return {"rules": draft, "check": rules_admin.check(draft, store.saved_rules, store.cases)}
 
 
 def rules_version(store: Store, pid: str, n: str) -> dict:
@@ -411,7 +447,7 @@ def rules_version(store: Store, pid: str, n: str) -> dict:
     v = next((x for x in store.data.get("versions") or [] if str(x["n"]) == n), None)
     if not v:
         raise NotFound("No version " + n + " of the rules.")
-    return {"rules": norm_rules(json.loads(v["json"]))}
+    return {"rules": org.strip_org(norm_rules(json.loads(v["json"])))}
 
 
 def save_rules(store: Store, pid: str, draft: dict, reason: str, accept_warnings: bool = False) -> dict:
@@ -426,10 +462,10 @@ def save_rules(store: Store, pid: str, draft: dict, reason: str, accept_warnings
     if not reason:
         raise EngineError("Say why the rules are changing. One reason covers the whole save.")
     with store.lock:
-        v = rules_admin.check(draft, store.rules, store.cases)
+        v = rules_admin.check(draft, store.saved_rules, store.cases)
         if v["errors"] or (v["warnings"] and not accept_warnings):
             return {"saved": False, **v}
-        rules = norm_rules(draft)
+        rules = org.strip_org(norm_rules(draft))
         n = store.rules_version() + 1
         store.data.setdefault("versions", []).append({"n": n, "at": store.now(), "by": actor["id"], "reason": reason,
                                                       "summary": v["changes"] or ["No setting changed."], "json": E.js_json(rules)})

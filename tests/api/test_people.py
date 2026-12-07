@@ -90,7 +90,7 @@ def test_start_fresh_then_replace_people_and_import_cases(api):
     out = api("POST", "/api/admin/people/import", body={"csv": PEOPLE_CSV, "mode": "replace"})[1]
     assert out["applied"] and out["added"] == 4 and out["removed"] == 23
     # The rules still name sample advisors and experts, so the admin is told what to fix.
-    assert any("Business unit" in g for g in out["ruleGaps"]) and any("Consult area" in g for g in out["ruleGaps"])
+    assert any("Choose an adoption advisor" in g for g in out["ruleGaps"]) and any("Choose an expert" in g for g in out["ruleGaps"])
     names = [p["name"] for p in api("GET", "/api/bootstrap", pid=None)[1]["people"]]
     assert sorted(names) == ["Ada Advisor", "Demo admin", "Jane Example", "Lee Lead", "Sam Placeholder"]
 
@@ -196,7 +196,8 @@ def test_migrate_renames_old_adviser_spelling():
            "cases": [{"id": "c", "adviserId": "p1", "audit": [{"note": "The adviser is now X."}]}]}
     new = migrate(old)
     assert new["people"][0]["role"] == "advisor"
-    assert new["rules"]["units"][0] == {"id": "u", "advisorId": "p1"}
+    assert "units" not in new["rules"]  # v1.0 keeps units in the organization
+    assert new["org"]["units"][0]["depts"][0] == {"id": "u", "label": "At large", "atLarge": True, "advisorId": "p1", "enabled": True}
     assert new["cases"][0]["advisorId"] == "p1" and "adviserId" not in new["cases"][0]
     assert new["cases"][0]["audit"][0]["note"] == "The adviser is now X."  # audit text untouched
 
@@ -209,3 +210,58 @@ def test_kpi_unit_is_kept_and_checked():
     assert "unit" not in parse_measures([{"name": "Plain", "target": 1, "stop": 2}], True)[0]
     with pytest.raises(EngineError):
         parse_measures([{"name": "Bad", "unit": "minutes", "target": 1, "stop": 2}], True)
+
+
+# ---- Organization ----
+
+def test_org_moves_out_of_the_rules_and_rows_keep_old_ids(api):
+    page = api("GET", "/api/org", pid="p_admin")[1]
+    assert page["rows"] and all(r["atLarge"] for r in page["rows"])  # each old unit became an At large row with its old id
+    rules = api("GET", "/api/rules", pid="p_admin")[1]["rules"]
+    assert "units" not in rules and all("personId" not in a for a in rules["consultAreas"])
+    boot = api("GET", "/api/bootstrap", pid="p_dana")[1]
+    assert {u["id"] for u in boot["rules"]["units"]} == {r["id"] for r in page["rows"]}
+
+
+def test_org_save_adds_departments_reports_new_advisors_and_logs(api):
+    page = api("GET", "/api/org", pid="p_admin")[1]
+    o = page["org"]
+    o["units"][0]["depts"].append({"label": "Legal", "advisorId": "p_noor"})
+    st, out = api("POST", "/api/org/save", pid="p_admin", body={"org": o})
+    assert st == 200, out
+    assert any("Added" in c for c in out["changes"]) and out["newAdvisors"][0]["id"] == "p_noor"
+    rows = api("GET", "/api/org", pid="p_admin")[1]["rows"]
+    assert any(r["label"] == o["units"][0]["label"] + " - Legal" and r["advisorId"] == "p_noor" for r in rows)
+    st, n = api("POST", "/api/org/notify", pid="p_admin", body={"personIds": ["p_noor"]})
+    assert n["sent"] == 1
+    log = api("GET", "/api/audit", pid="p_admin", q="Organization")[1]["entries"]
+    assert any(e["caseId"] == "ORGANIZATION" for e in log)
+
+
+def test_org_refuses_removing_a_row_in_use(api):
+    page = api("GET", "/api/org", pid="p_admin")[1]
+    o = page["org"]
+    used = next(r["buId"] for r in page["rows"] if r["used"])
+    o["units"] = [u for u in o["units"] if u["id"] != used]
+    st, out = api("POST", "/api/org/save", pid="p_admin", body={"org": o})
+    assert st == 400 and "Turn it off instead" in out["error"]
+
+
+def test_org_export_then_import_into_a_blank_start(api):
+    exported = api("GET", "/api/org/export", pid="p_admin")[1]["json"]
+    assert api("POST", "/api/admin/reset", pid="p_admin", body={"dataset": "blank"})[0] == 200
+    assert api("GET", "/api/cases", pid="p_admin")[1] == []
+    st, out = api("POST", "/api/org/import", pid="p_admin", body={"json": exported})
+    assert st == 200, out
+    assert out["unitsAdded"] >= 1 and out["peopleAdded"] >= 1 and out["expertsSet"] >= 1
+    page = api("GET", "/api/org", pid="p_admin")[1]
+    assert page["rows"] and all(r["advisorId"] for r in page["rows"])
+    # a second import of the same file changes nothing
+    st, again = api("POST", "/api/org/import", pid="p_admin", body={"json": exported})
+    assert again["unitsAdded"] == 0 and again["peopleAdded"] == 0
+
+
+def test_rules_reset_is_a_new_version(api):
+    before = api("GET", "/api/rules", pid="p_admin")[1]["version"]
+    st, out = api("POST", "/api/admin/rules/reset", pid="p_admin", body={})
+    assert st == 200 and out["version"] == before + 1

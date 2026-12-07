@@ -26,7 +26,7 @@ from aura_engine.controls import parse_measures
 from aura_engine.forms import ONGOING_BASIS
 from aura_engine.rules import norm_rules
 
-from . import views
+from . import org, views
 from .store import Store, clock_ms
 
 ADMIN_ID = "p_admin"  # the demo admin is kept by every import and cannot be deleted
@@ -158,28 +158,15 @@ def _references(store: Store) -> dict[str, dict]:
         key = json.dumps(p["id"])
         r = {"cases": sum(1 for kind, t in texts if kind == "case" and key in t),
              "tools": sum(1 for kind, t in texts if kind == "tool" and key in t),
-             "rules": [u["label"] + " (business unit advisor)" for u in store.rules.get("units") or [] if u.get("advisorId") == p["id"]]
-             + [a["label"] + " (consult area)" for a in store.rules.get("consultAreas") or [] if a.get("personId") == p["id"]]}
+             "rules": [r["label"] + " (advisor)" for r in org.rows(store.org) if r["ownAdvisor"] and r["advisorId"] == p["id"]]
+             + [a["label"] + " (expert)" for a in store.rules.get("consultAreas") or [] if a.get("personId") == p["id"]]}
         out[p["id"]] = r
     return out
 
 
 def rule_gaps(store: Store) -> list[str]:
-    """Rules that name someone who is missing or no longer fits, so the admin can fix them in the Rules editor."""
-    ids = {p["id"]: p for p in store.people}
-    gaps = []
-    for u in store.rules.get("units") or []:
-        p = ids.get(u.get("advisorId"))
-        if not p or p["role"] not in ("advisor", "lead"):
-            gaps.append("Business unit \"" + u["label"] + "\" has no advisor in the people list. Pick one on Rules, Business units.")
-    for a in store.rules.get("consultAreas") or []:
-        if a.get("enabled") is False:
-            continue
-        if a.get("personId") not in ids:
-            gaps.append("Consult area \"" + a["label"] + "\" names someone who is not in the people list. Pick an expert on Rules, Consult areas.")
-    if not any(p["role"] == "lead" for p in store.people):
-        gaps.append("Nobody has the Governance lead role. AURA needs one to triage and chair the panel.")
-    return gaps
+    """What is left to finish setting up: advisors, experts and a governance lead (see org.setup_gaps)."""
+    return org.setup_gaps(store.org, store.rules, store.people)
 
 
 # ---- People page ----
@@ -563,3 +550,105 @@ def clear_samples(store: Store, pid: str) -> dict:
         store.log_admin(pid, "Removed " + str(n) + " use case(s) and every AI tool")
         store.save()
     return {"ok": True, "removed": n}
+
+
+# ---- Organization page: business units, departments, advisors and experts ----
+
+def _people_brief(store: Store) -> list[dict]:
+    return [{"id": p["id"], "name": p["name"], "email": p.get("email", ""), "role": p["role"], "title": p.get("title", "")}
+            for p in store.people if p["id"] != ADMIN_ID]
+
+
+def org_page(store: Store, pid: str) -> dict:
+    """The organization as the admin edits it, with the pick-list rows, people, consult areas and what is left to set up."""
+    _admin(pid)
+    used = {c.get("unitId") for c in store.cases} | {p.get("unit") for p in store.people}
+    areas = [{"id": a["id"], "label": a["label"], "enabled": a.get("enabled") is not False} for a in store.saved_rules.get("consultAreas") or []]
+    return {"org": json.loads(json.dumps(store.org)), "rows": [{**r, "used": r["id"] in used} for r in org.rows(store.org)], "people": _people_brief(store),
+            "areas": areas, "gaps": rule_gaps(store)}
+
+
+def _org_audit(store: Store, pid: str, action: str, note: str) -> None:
+    """Organization changes go in the audit log, under Organization."""
+    log = store.data["meta"].setdefault("orgAudit", [])
+    log.append({"ts": store.now(), "actor": pid, "auto": False, "action": action, "note": note, "from": "", "to": "", "tag": ""})
+
+
+def org_save(store: Store, pid: str, org0: dict) -> dict:
+    """Save the edited organization. Returns what changed and the people who became advisors of a row,
+    so the admin can choose whom to email a link to AURA."""
+    _admin(pid)
+    with store.lock:
+        old = store.org
+        new = org._clean(org0, store.people, old, store.cases)
+        changed = org.changes(old, new, store.people)
+        fresh = org.new_advisors(old, new)
+        store.data["org"] = new
+        if changed:
+            _org_audit(store, pid, "Organization changed", " ".join(changed))
+        store.save()
+    rows = org.rows(new)
+    by = {p["id"]: p for p in store.people}
+    return {"saved": True, "changes": changed, "gaps": rule_gaps(store),
+            "newAdvisors": [{"id": a, "name": by[a]["name"], "email": by[a].get("email", ""),
+                             "rows": [r["label"] for r in rows if r["advisorId"] == a]} for a in fresh if a in by]}
+
+
+def org_notify(store: Store, pid: str, person_ids) -> dict:
+    """Email the chosen new advisors a link to AURA and where to find their use cases (simulated, like every email here)."""
+    _admin(pid)
+    rows = org.rows(store.org)
+    with store.lock:
+        mails = store.data["meta"].setdefault("orgMail", [])
+        n = 0
+        for x in person_ids or []:
+            p = store.person(x)
+            mine = [r["label"] for r in rows if r["advisorId"] == x]
+            if not p or not mine:
+                continue
+            mails.append({"ts": store.now(), "n": len(mails), "to": [x], "subject": "You are an adoption advisor in AURA",
+                          "body": "You are now the adoption advisor for " + ", ".join(mine) + ". Sign in to AURA to see the ideas and "
+                                  "use cases from " + ("this area" if len(mine) == 1 else "these areas") + " in your queue.",
+                          "kind": "info", "auto": False})
+            n += 1
+        if n:
+            _org_audit(store, pid, "Advisors notified", str(n) + " new advisor(s) emailed a link to AURA.")
+        store.save()
+    return {"sent": n}
+
+
+def org_export(store: Store, pid: str) -> dict:
+    _admin(pid)
+    return org.export(store.org, store.saved_rules, store.people)
+
+
+def org_import(store: Store, pid: str, text) -> dict:
+    """Add an organization file to the current organization: missing people are added (matched by email),
+    units and departments are added or matched by name, and experts are set by consult area."""
+    _admin(pid)
+    o = org.read_file(text)
+    with store.lock:
+        taken = {p["id"] for p in store.people}
+        added: list[dict] = []
+
+        def new_person(name: str, email: str, title: str, role: str) -> dict:
+            p = {"id": _new_id(name, taken), "name": name, "email": email, "role": role, "title": title, "unit": ""}
+            taken.add(p["id"])
+            added.append(p)
+            return p
+
+        old = store.org
+        new, counts = org.import_into(old, store.people, o, new_person)
+        new = org._clean(new, store.people + added, old, store.cases)
+        store.people.extend(added)
+        store.activate()
+        changed = org.changes(old, new, store.people)
+        fresh = org.new_advisors(old, new)
+        store.data["org"] = new
+        _org_audit(store, pid, "Organization imported", " ".join(changed) or "No change.")
+        store.save()
+    by = {p["id"]: p for p in store.people}
+    rows = org.rows(new)
+    return {**counts, "gaps": rule_gaps(store),
+            "newAdvisors": [{"id": a, "name": by[a]["name"], "email": by[a].get("email", ""),
+                             "rows": [r["label"] for r in rows if r["advisorId"] == a]} for a in fresh if a in by]}

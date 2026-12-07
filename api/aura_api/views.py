@@ -369,6 +369,7 @@ def tool_view(t: dict, viewer: dict, store_cases: list[dict] | None = None, ctx:
 def outbox_for(data: dict, who: str | None = None) -> list[dict]:
     """Every simulated email, newest first, optionally only those to one person. JavaScript ``vOutbox``."""
     mails = [{**m, "ref": {"id": "TRAINING", "title": "Training"}} for m in (data["meta"].get("trainingMail") or [])]
+    mails += [{**m, "ref": {"id": "ORGANIZATION", "title": "Organization"}} for m in (data["meta"].get("orgMail") or [])]
     mails += [{**m, "ref": {"id": c["id"], "title": c["title"]}} for c in data["cases"] for m in c.get("outbox") or []]
     mails += [{**m, "ref": {"id": t["id"], "title": t["name"]}} for t in data["tools"] for m in t.get("outbox") or []]
     if who:
