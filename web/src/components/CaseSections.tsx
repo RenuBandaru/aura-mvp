@@ -480,7 +480,7 @@ function Decisions({ d }: { d: CaseDetail }) {
   const ov = (x: Dict) => {
     const who = [...new Set((x.contributors || []).map((y: Dict) => y.by))].map(id => name(id as string));
     return (who.length > 1 ? ' Draft prepared by: ' + who.join(', ') + '.' : '')
-      + ((x.overrides || []).length ? ` Accepted ${x.overrides.length} risk${x.overrides.length > 1 ? 's' : ''} as is: ${x.overrides.map((o: Dict) => o.label + ' (' + o.reason + ')').join('; ')}.` : '');
+      + ((x.overrides || []).length ? ` Accepted ${x.overrides.length} risk${x.overrides.length > 1 ? 's' : ''} as is: ${x.overrides.map((o: Dict) => o.label + ' (' + String(o.reason || '').replace(/\.+$/, '') + ')').join('; ')}.` : '');
   };
   const rows: [string, string, number, string, number?][] = [];
   if (c.ownerAccepted && c.signoff?.status === 'accepted') rows.push(['Owner sign-off', c.ownerAccepted.by, c.ownerAccepted.at, 'Accepted ownership and submitted for triage.']);

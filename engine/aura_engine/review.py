@@ -24,7 +24,7 @@ from .constants import DAY, by_id, with_role
 from .consults import missing_required_consults
 from .controls import loose_threads, parse_measures, thread_sig
 from .errors import EngineError
-from .jsx import UNDEF, clone, date_string, js_json, js_or, js_str, nullish, to_num, truthy, unique
+from .jsx import UNDEF, clone, date_string, js_json, js_or, js_str, nullish, strip_end, to_num, truthy, unique
 from .people import duty_block
 
 DEC_LABEL = {"approve": "Approve for pilot", "waive": "Approve and waive pilot", "remediate": "Remediate", "reject": "Reject",
@@ -215,7 +215,7 @@ def terms_gaps(c: dict, rules: dict, dec) -> list[str]:
     try:
         ms = parse_measures(js_or(draft_ms, term_defaults(c, rules)["measures"]), True)
     except EngineError as e:
-        g.append("KPIs and stop limits (" + e.message + ")")
+        g.append("KPIs and stop limits (" + strip_end(e.message, r"\.") + ")")
         ms = None
     if ms is not None and not ms:
         g.append("At least one KPI with a target and a stop limit")

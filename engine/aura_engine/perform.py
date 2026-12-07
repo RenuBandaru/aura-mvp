@@ -253,7 +253,7 @@ class _Run:
         """'Accepted 2 risks as is: ...' for the audit note. JavaScript ``ovNote``."""
         if not ov:
             return ""
-        return " Accepted " + str(len(ov)) + " risk" + ("s" if len(ov) > 1 else "") + " as is: " + "; ".join(js_str(o["label"]) + " (" + o["reason"] + ")" for o in ov) + "."
+        return " Accepted " + str(len(ov)) + " risk" + ("s" if len(ov) > 1 else "") + " as is: " + "; ".join(js_str(o["label"]) + " (" + strip_end(js_str(o["reason"]), r"\.") + ")" for o in ov) + "."
 
     def approval_notice(self, how: str, notes: str, ov: list[dict]) -> None:
         """One formal email at approval listing everything the submitter and owner have agreed to. JavaScript ``approvalNotice``."""
@@ -265,7 +265,7 @@ class _Run:
         lines.append("Time from submission to decision: " + took + ", over " + str(len(subs) or 1) + " review cycle" + ("s" if len(subs) > 1 else "") + ".")
         if notes:
             lines.append("Decision notes: " + notes)
-        lines.append("Accepted risks: " + ("; ".join(js_str(o["label"]) + " (" + o["reason"] + ")" for o in ov) if ov else "none."))
+        lines.append("Accepted risks: " + ("; ".join(js_str(o["label"]) + " (" + strip_end(js_str(o["reason"]), r"\.") + ")" for o in ov) if ov else "none."))
         pilot = c.get("pilot")
         if truthy(pilot) and truthy(pilot.get("waived")):
             lines.append("Pilot: waived. Reason: " + js_str(pilot.get("waiverReason", UNDEF)) + ".")
