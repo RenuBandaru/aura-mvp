@@ -34,6 +34,7 @@ except ``GET /api/bootstrap``)::
     POST /api/rules/check                        errors and warnings before saving {draft}
     POST /api/rules/whatif                       score imaginary answers under a draft {draft, input, rule?}
     GET  /api/rules/versions/{n}                 one saved version, to load into the draft
+    POST /api/rules/import                       read a rules file into a draft {json}; nothing is saved
     POST /api/rules/save                         save the draft as a new version {draft, reason, acceptWarnings}
     POST /api/rules/rescore                      re-score open cases under the saved rules (lead or admin)
     POST /api/admin/sweep                        reminder sweep (lead or admin)
@@ -104,6 +105,7 @@ ROUTES = [
     ("POST", r"/api/rules/check", lambda st, pid, m, q, b: S.rules_check(st, pid, b.get("draft"))),
     ("POST", r"/api/rules/whatif", lambda st, pid, m, q, b: S.rules_what_if(st, pid, b)),
     ("GET", r"/api/rules/versions/(?P<n>\d+)", lambda st, pid, m, q, b: S.rules_version(st, pid, m["n"])),
+    ("POST", r"/api/rules/import", lambda st, pid, m, q, b: S.rules_import(st, pid, b.get("json"))),
     ("POST", r"/api/rules/save", lambda st, pid, m, q, b: S.save_rules(st, pid, b.get("draft"), b.get("reason"), bool(b.get("acceptWarnings")))),
     ("POST", r"/api/rules/rescore", lambda st, pid, m, q, b: S.rescore_open_cases(st, pid)),
     ("POST", r"/api/admin/sweep", lambda st, pid, m, q, b: S.reminder_sweep(st, pid)),

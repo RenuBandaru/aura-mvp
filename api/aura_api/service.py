@@ -377,6 +377,34 @@ def rules_what_if(store: Store, pid: str, body: dict) -> dict:
     return rules_admin.try_answers(_draft(body.get("draft")), body.get("input"), body.get("rule"))
 
 
+def rules_import(store: Store, pid: str, text) -> dict:
+    """Read a rules file (exported from AURA, a full AURA backup or a saved version) into a draft.
+
+    Nothing is saved: the browser loads the draft, the admin checks it and saves it with a reason,
+    which makes a new version like any other change. The same file loads into the AURA Rules Tester
+    and Walkthrough."""
+    _admin(pid)
+    try:
+        o = json.loads(text if isinstance(text, str) else json.dumps(text))
+    except (TypeError, ValueError) as e:
+        raise EngineError("That is not valid JSON: " + str(e))
+    if isinstance(o, dict) and o.get("app") == "aura" and isinstance(o.get("rules"), dict):
+        o = o["rules"]  # a full AURA backup
+    if isinstance(o, dict) and isinstance(o.get("json"), str):
+        try:
+            o = json.loads(o["json"])  # one saved version
+        except ValueError:
+            pass
+    if not isinstance(o, dict) or not all(k in o for k in ("questions", "rules", "tiers", "deadlines")):
+        raise EngineError("These are not AURA rules: the questions, rules, tiers or deadlines are missing. "
+                          "Use a file made with Export rules, or a full AURA backup.")
+    try:
+        draft = norm_rules(o)
+    except Exception as e:  # noqa: BLE001  (any malformed part ends the import with a message)
+        raise EngineError("The rules could not be read: " + str(e))
+    return {"rules": draft, "check": rules_admin.check(draft, store.rules, store.cases)}
+
+
 def rules_version(store: Store, pid: str, n: str) -> dict:
     """One saved version's rules, to load into the draft."""
     _admin(pid)

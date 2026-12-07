@@ -12,7 +12,7 @@
 //   checks refuse can be saved, whatever this page does.
 
 import { Fragment, useEffect, useMemo, useState } from 'react';
-import { get, post } from '../api';
+import { get, post, readText, saveText } from '../api';
 import { useApp } from '../state';
 import type { Dict } from '../types';
 import { ALERT, PageHead, TierChip, useLoad } from '../components/bits';
@@ -38,6 +38,7 @@ export function RulesPage() {
   const { me, toast, changed, reloadBoot } = useApp();
   const { data, error, reload } = useLoad(() => get<RulesData>('/rules'), [me.id]);
   const [draft, setDraft] = useState<Dict | null>(null);
+  const [paste, setPaste] = useState<string | null>(null);
   const [info, setInfo] = useState<Inspect | null>(null);
   const [tab, setTab] = useState('rules');
   const [edit, setEdit] = useState<EditTarget | null>(null);
@@ -105,6 +106,23 @@ export function RulesPage() {
     } catch (e: any) { toast(e.message, true); }
   };
 
+  // Export and Import: the saved rules as a JSON file, the same file the AURA Rules Tester and Walkthrough
+  // imports. An imported file only fills the draft; it is checked and saved with a reason like any change.
+  const rulesText = () => JSON.stringify(data.rules, null, 2);
+  const exportRules = () => saveText(`AURA rules v${data.version}.json`, rulesText(), 'application/json');
+  const copyRules = async () => {
+    try { await navigator.clipboard.writeText(rulesText()); toast('Rules JSON copied (version ' + data.version + ').'); }
+    catch { toast('The browser did not allow copying. Use Export rules instead.', true); }
+  };
+  const importText = async (text: string, from: string) => {
+    try {
+      const r = await post<{ rules: Dict; check: { errors: string[]; warnings: string[]; changes: string[] } }>('/rules/import', { json: text });
+      edited(r.rules); setPaste(null);
+      const n = r.check.changes.length;
+      toast(`${from} loaded into the draft: ${n} change${n === 1 ? '' : 's'} from version ${data.version}. Check it, then Save rules with a reason.`);
+    } catch (e: any) { toast(e.message, true); }
+  };
+  const importFile = async (f?: File) => { if (f) importText(await readText(f), f.name); };
   const props = { draft, info, L, put, patchAt, removeAt, move, open, edited };
   // How many items each list tab holds, and how many problems the last check found on it, as in build 27.
   const counts: Record<string, number> = { rules: draft.rules.length, questions: draft.questions.length, controls: draft.controls.length, readiness: draft.readiness.length };
@@ -118,7 +136,17 @@ export function RulesPage() {
         <button className="btn primary" onClick={() => startSave()} disabled={!dirty}>Save rules</button>
         <button className="btn" onClick={discard} disabled={!dirty}>Discard changes</button>
         <button className="btn" onClick={rescore}>Re-score open cases</button>
+        <button className="btn" onClick={exportRules} title="Save the saved rules as a JSON file. The AURA Rules Tester and Walkthrough can import it.">Export rules</button>
+        <label className="btn" title="Load a rules JSON file into the draft. Nothing changes until you save.">Import rules
+          <input type="file" accept=".json,application/json" hidden onChange={e => { importFile(e.target.files?.[0]); e.target.value = ''; }} /></label>
+        <button className="btn ghost" onClick={copyRules}>Copy JSON</button>
+        <button className="btn ghost" onClick={() => setPaste(paste === null ? '' : null)}>Paste JSON</button>
       </PageHead>
+      {paste !== null && <div className="card" style={{ marginBottom: 12 }}><h2>Paste rules JSON</h2>
+        <p className="muted small">Paste rules copied from AURA or the AURA Rules Tester and Walkthrough. They load into the draft. Nothing changes until you save.</p>
+        <textarea className="json" aria-label="Rules JSON" spellCheck={false} value={paste} onChange={e => setPaste(e.target.value)} />
+        <div className="row" style={{ marginTop: 8 }}><button className="btn primary" onClick={() => importText(paste, 'The pasted rules')} disabled={!paste.trim()}>Load into draft</button>
+          <button className="btn ghost" onClick={() => setPaste(null)}>Cancel</button></div></div>}
       <div className="stack">
         {valid && <div className={'callout ' + (valid.errors.length ? 'bad' : 'warn')}><b>{ALERT} {valid.errors.length ? 'These problems must be fixed before saving' : 'Check these before saving'}</b>
           {[valid.errors, valid.warnings].map((list, n) => list.length ? <ul key={n} className="small" style={{ margin: '4px 0 0', paddingLeft: 18 }}>{list.map((x, i) => <li key={i}>{x} <a href="#" className="small" onClick={e => { e.preventDefault(); setTab(tabOfMsg(x)); }}>Show on the {tabLabel(tabOfMsg(x))} tab</a></li>)}</ul> : null)}

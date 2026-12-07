@@ -4,6 +4,7 @@ Each test gets a fresh in-memory store built at a fixed time, so results never d
 """
 
 import base64
+import json
 import sys
 from pathlib import Path
 
@@ -399,3 +400,21 @@ def test_guidance_shows_on_the_case_and_can_be_edited(api):
     assert next(x for x in d["readiness"] if x["id"] == "r_access")["guidance"] == "New help."
     d = apply_item(d, "readiness", {"id": "r_access", "text": "Access", "guidance": " "}, False)
     assert "guidance" not in next(x for x in d["readiness"] if x["id"] == "r_access")
+
+
+def test_rules_import_reads_exported_rules_backups_and_versions(api):
+    st, page = api("GET", "/api/rules", pid="p_admin")
+    rules = page["rules"]
+    rules2 = json.loads(json.dumps(rules))
+    rules2["minReady"] = 1
+    for body in (json.dumps(rules2), json.dumps({"app": "aura", "rules": rules2}), json.dumps({"json": json.dumps(rules2)})):
+        st, out = api("POST", "/api/rules/import", pid="p_admin", body={"json": body})
+        assert st == 200, out
+        assert out["rules"]["minReady"] == 1 and out["check"]["errors"] == []
+        assert any("minReady" in c for c in out["check"]["changes"])
+    assert api("GET", "/api/rules", pid="p_admin")[1]["rules"]["minReady"] == rules["minReady"]  # nothing saved
+    st, out = api("POST", "/api/rules/import", pid="p_admin", body={"json": "{not json"})
+    assert st == 400 and "not valid JSON" in out["error"]
+    st, out = api("POST", "/api/rules/import", pid="p_admin", body={"json": "{}"})
+    assert st == 400 and "not AURA rules" in out["error"]
+    assert api("POST", "/api/rules/import", pid="p_dana", body={"json": json.dumps(rules)})[0] == 400
