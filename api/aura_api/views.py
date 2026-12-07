@@ -127,9 +127,19 @@ def queue_for(person: dict, cases: list[dict], ctx: dict) -> list[dict]:
 
 
 def waiting_for(c: dict, ctx: dict) -> list[str]:
-    """People who have real work on this case now (the same rule as the queue: tidy-up actions do not count)."""
+    """People who have real work on this case now (the same rule as the queue: tidy-up actions do not count).
+
+    A reviewer who already holds a firm decision, or has abstained, is not waiting to act: changing their
+    decision is open to them but is not work the case is waiting for."""
+    votes = E.rev_votes(c) if c.get("stage") in ("panel", "exec") else {}
+
+    def decided(pid: str) -> bool:
+        v = votes.get(pid) or {}
+        return bool(v.get("firm")) or v.get("dec") == "abstain"
+
     return [p["id"] for p in constants.PEOPLE
-            if any(a["id"] not in NOT_QUEUE_WORK and not a.get("disabled") for a in E.actions_for(c, p, ctx))]
+            if any(a["id"] not in NOT_QUEUE_WORK and not a.get("disabled") and not (a["id"] == "rv_vote" and decided(p["id"]))
+                   for a in E.actions_for(c, p, ctx))]
 
 
 def review_view(c: dict, rules: dict, now: int) -> dict | None:

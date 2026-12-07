@@ -25,7 +25,7 @@ from .jsx import UNDEF, date_string, js_or, js_str, nullish, truthy
 from .matching import ctl_applies
 from .people import duty_block, owner_of, training_blocks, training_msg
 from .review import (asked_ago, dec_label, deadlock_options, expert_names, pending_required_experts, rev_blockers, rev_deadlock,
-                     rev_need, rev_pool, rev_quorum_waivable, rev_ready, rev_votes, terms_diff, terms_now)
+                     rev_need, rev_pool, rev_quorum_waivable, rev_ready, rev_votes, terms_diff, terms_gaps, terms_now)
 from .rules import norm_rules
 from .triage import SCORED_STAGES
 
@@ -212,6 +212,10 @@ def actions_for(c: dict, actor: dict, ctx: dict) -> list[dict]:
             strength = ("firm" if truthy(mv.get("firm")) else "leaning") if truthy(mv.get("dec")) and mv.get("dec") not in ("abstain", "await") else ""
             f.append({"tab": "notes", "name": "strength", "label": "How sure are you?", "type": "select", "required": False, "value": strength,
                       "options": [{"v": "firm", "l": "Firm: I have decided"}, {"v": "leaning", "l": "Leaning: I may still change my mind"}]})
+        tg = {d: terms_gaps(c, R, d) for d in ("approve", "waive") if d in kinds}
+        if any(tg.values()):
+            f.append({"tab": "notes", "name": "termgaps", "type": "termgaps", "label": "To hold an approval firm, complete these first",
+                      "gaps": {d: g for d, g in tg.items() if g}})
         f.append({"tab": "notes", "name": "text", "label": "Your review note (what you changed, and thoughts for the others)", "type": "textarea",
                   "required": False, "value": js_or(mn.get("text"), "")})
         if not is_exec:
@@ -252,7 +256,7 @@ def actions_for(c: dict, actor: dict, ctx: dict) -> list[dict]:
     mine_consult = next((k for k in (c.get("consults") or []) if k.get("personId") == actor.get("id") and k.get("status") == "pending"), None)
     if mine_consult and stage in ("use_case", "vetting", "panel", "exec"):
         sme = mine_consult.get("kind") == "sme"
-        A("respond", "Respond to consult (required)" if sme else "Share feedback", tone="primary", fields=[
+        A("respond", ("Respond to consult (required)" if mine_consult.get("required") else "Respond to consult") if sme else "Share feedback", tone="primary", fields=[
             {"name": "stance", "label": "Assessment" if sme else "View", "type": "select", "required": True, "options": _STANCES},
             {"name": "text", "label": "Your assessment" if sme else "Feedback on business value, risks and concerns", "type": "textarea", "required": True}])
 

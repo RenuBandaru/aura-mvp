@@ -58,6 +58,11 @@ export function FieldView({ f, v, set, need }: { f: Field; v: Values; set: (k: s
     switch (f.type) {
       case 'hidden': return null;
       case 'note': return <p className="small muted">{f.label}</p>;
+      case 'termgaps': {
+        const g: string[] = (f.gaps || {})[v.decision === 'waive' ? 'waive' : v.decision === 'approve' ? 'approve' : ''] || [];
+        return g.length ? <div className="callout warn wide"><b>{f.label}</b><ul style={{ margin: '4px 0 0 18px' }}>{g.map((x: string) => <li key={x}>{x}</li>)}</ul>
+          <span className="small">As last saved. Saving your changes on the other tabs updates this list.</span></div> : null;
+      }
       case 'textarea': return <div className={cls}><label htmlFor={id}>{f.label}</label><textarea id={id} value={v[f.name] ?? ''} onChange={e => set(f.name, e.target.value)} /></div>;
       case 'number': return <div className={cls}><label htmlFor={id}>{f.label}</label><input id={id} type="number" step={f.measure ? 'any' : undefined} min={f.measure ? undefined : 1} value={v[f.name] ?? ''} onChange={e => set(f.name, e.target.value === '' ? '' : Number(e.target.value))} /></div>;
       case 'select': {

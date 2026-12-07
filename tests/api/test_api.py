@@ -359,3 +359,26 @@ def test_outbox_returns_every_message_and_similar_returns_up_to_ten(api):
     assert len(o) == sum(len(c.get("outbox") or []) for c in api.store.cases) + sum(len(t.get("outbox") or []) for t in api.store.tools)
     _, sim = api("GET", "/api/similar", text="customer service chat email summary forecast maintenance")
     assert len(sim) == 10
+
+
+def test_waiting_for_leaves_out_reviewers_who_decided(api):
+    before = api("GET", "/api/cases/UC-1012", pid="p_elena")[1]["waitingOn"]
+    assert "p_sam" in before
+    st, out = api("POST", "/api/cases/UC-1012/actions/rv_vote", pid="p_sam",
+                  body={"input": {"decision": "remediate", "strength": "firm", "text": "Fix the data first."}})
+    assert st == 200, out
+    after = api("GET", "/api/cases/UC-1012", pid="p_elena")[1]["waitingOn"]
+    assert "p_sam" not in after
+
+
+def test_respond_label_says_required_only_for_required_consults(api):
+    acts = {a["id"]: a for a in api("GET", "/api/cases/UC-1017", pid="p_claire")[1]["actions"]}
+    assert acts["respond"]["label"] == "Respond to consult"
+    acts = {a["id"]: a for a in api("GET", "/api/cases/UC-1017", pid="p_mina")[1]["actions"]}
+    assert acts["respond"]["label"] == "Respond to consult (required)"
+
+
+def test_decision_dialog_lists_what_a_firm_approval_still_needs(api):
+    acts = {a["id"]: a for a in api("GET", "/api/cases/UC-1003", pid="p_sam")[1]["actions"]}
+    tg = next(f for f in acts["rv_vote"]["fields"] if f["name"] == "termgaps")
+    assert any(g.startswith("Risks tab: accept or resolve ") for g in tg["gaps"]["approve"])

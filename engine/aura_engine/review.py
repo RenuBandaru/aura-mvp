@@ -197,38 +197,43 @@ def open_unaccepted(c: dict, rules: dict) -> list[dict]:
     return out
 
 
+# The decision dialog tab where each missing term is filled in (see actions.TAB_APPROVE).
+_PILOT, _KPI, _PROD = "Pilot Conditions tab: ", "KPIs and Limits tab: ", "Production Conditions tab: "
+
+
 def terms_gaps(c: dict, rules: dict, dec) -> list[str]:
-    """What an approve or approve-and-waive still needs before anyone can hold it firm. JavaScript ``termsGaps``."""
+    """What an approve or approve-and-waive still needs before anyone can hold it firm, each starting with the
+    tab of the decision dialog where it is fixed. JavaScript ``termsGaps``."""
     g: list[str] = []
     if dec not in ("approve", "waive"):
         return g
     t = terms_now(c, rules)
     if dec == "approve":
         if not t["scope"]:
-            g.append(TERM_LABEL["scope"])
+            g.append(_PILOT + TERM_LABEL["scope"])
         if not (to_num(t["days"]) > 0):
-            g.append(TERM_LABEL["days"])
+            g.append(_PILOT + TERM_LABEL["days"])
     elif not t["waiver"]:
-        g.append(TERM_LABEL["waiver"])
+        g.append(_PILOT + TERM_LABEL["waiver"])
     dr = c.get("reviewDraft")
     draft_ms = ((dr.get("vals") or {}).get("measures") if truthy(dr) and truthy(dr.get("vals")) else None)
     try:
         ms = parse_measures(js_or(draft_ms, term_defaults(c, rules)["measures"]), True)
     except EngineError as e:
-        g.append("KPIs and warning thresholds (" + strip_end(e.message, r"\.") + ")")
+        g.append(_KPI + "KPIs and warning thresholds (" + strip_end(e.message, r"\.") + ")")
         ms = None
     if ms is not None and not ms:
-        g.append("At least one KPI with a pilot target and a warning threshold")
+        g.append(_KPI + "At least one KPI with a pilot target and a warning threshold")
     if not t["limits"]:
-        g.append(TERM_LABEL["limits"])
+        g.append(_PROD + TERM_LABEL["limits"])
     if not (to_num(t["validDays"]) > 0):
-        g.append(TERM_LABEL["validDays"])
+        g.append(_PROD + TERM_LABEL["validDays"])
     max_days = rules["reviewMaxDays"].get(c.get("tier"), UNDEF)
     pd = to_num(t["prodDays"])
     if not (pd > 0) or (max_days is not UNDEF and pd > to_num(max_days)):
-        g.append(TERM_LABEL["prodDays"] + " (whole days, up to " + js_str(max_days) + ")")
+        g.append(_PROD + TERM_LABEL["prodDays"] + " (whole days, up to " + js_str(max_days) + ")")
     for x in open_unaccepted(c, rules):
-        g.append("Accept or resolve: " + js_str(x.get("label", UNDEF)))
+        g.append("Risks tab: accept or resolve " + js_str(x.get("label", UNDEF)))
     return g
 
 
