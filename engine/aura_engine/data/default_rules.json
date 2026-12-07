@@ -1539,27 +1539,27 @@
     {
       "id": "u_ops",
       "label": "Plant operations and manufacturing",
-      "adviserId": "p_jordan"
+      "advisorId": "p_jordan"
     },
     {
       "id": "u_eng",
       "label": "Engineering and product development",
-      "adviserId": "p_noor"
+      "advisorId": "p_noor"
     },
     {
       "id": "u_cs",
       "label": "Customer service and sales",
-      "adviserId": "p_grant"
+      "advisorId": "p_grant"
     },
     {
       "id": "u_corp",
       "label": "Finance, HR and IT",
-      "adviserId": "p_jordan"
+      "advisorId": "p_jordan"
     },
     {
       "id": "u_legal",
       "label": "Legal and compliance",
-      "adviserId": "p_elena"
+      "advisorId": "p_elena"
     }
   ],
   "consultAreas": [

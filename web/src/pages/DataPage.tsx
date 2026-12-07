@@ -75,7 +75,7 @@ export function DataPage() {
         </div>
 
         <div className="card"><h2>2. Import use cases</h2>
-          <p className="muted" style={{ marginBottom: 10 }}>A CSV with a Title column. Every other column is optional: ID, Description, Submitter email and Business unit, and any of the use case form's fields, such as Owner email, Problem to solve, costs, value and a KPI. The template lists them all. Each row is logged as a new suggestion from its submitter, with those fields filled in, and their adviser is told. An ID such as UC-03 is kept. To give a use case more KPIs, add a row under it with only the KPI columns filled. Risk answers, data readiness and controls are answered later in the form.</p>
+          <p className="muted" style={{ marginBottom: 10 }}>A CSV with a Title column. Every other column is optional: ID, Description, Submitter email and Business unit, and any of the use case form's fields, such as Owner email, Problem to solve, costs, value and a KPI. The template lists them all. Each row is logged as a new suggestion from its submitter, with those fields filled in, and their advisor is told. An ID such as UC-03 is kept. To give a use case more KPIs, add a row under it with only the KPI columns filled. Risk answers, data readiness and controls are answered later in the form.</p>
           <button className="btn" disabled={!admin} onClick={() => downloadCsv('/admin/cases/template').catch(fail)}>Download template</button>
           <div className="grid2" style={{ marginTop: 10 }}>
             <div className="field"><label htmlFor="imp_cases">Use case CSV file</label>

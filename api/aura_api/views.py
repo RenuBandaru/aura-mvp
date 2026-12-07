@@ -22,7 +22,7 @@ from aura_engine.tools import TOOL_STATUS
 
 # Actions that tidy a case rather than move it on. They do not put a case in someone's queue. (ui.js queueFor)
 NOT_QUEUE_WORK = {"save_draft", "review_draft", "reopen", "allow_again", "request_confirmations", "add_evidence", "remove_evidence",
-                  "remove_control", "ask_adviser", "set_adviser", "rv_decline"}
+                  "remove_control", "ask_advisor", "set_advisor", "rv_decline"}
 
 # Roles that may read reviewers' notes and experts' responses in the activity log. (ui.js seesInternal)
 SEES_INTERNAL = {"lead", "panel", "exec", "auditor", "admin"}
@@ -61,7 +61,7 @@ def case_row(c: dict, ctx: dict) -> dict:
     flags = [r["m"]["name"] for r in E.measure_flags(c)]
     return {
         "id": c["id"], "title": c["title"], "submitterId": c.get("submitterId"), "ownerId": c.get("form", {}).get("ownerId"),
-        "adviserId": c.get("adviserId"), "stage": c["stage"], "stageLabel": constants.STAGE_LABEL.get(c["stage"], c["stage"]),
+        "advisorId": c.get("advisorId"), "stage": c["stage"], "stageLabel": constants.STAGE_LABEL.get(c["stage"], c["stage"]),
         "tier": c.get("tier"), "tierLabel": constants.TIER_LABEL.get(c.get("tier") or "", ""), "returned": bool(c.get("returned")) and c["stage"] == "use_case",
         "dueAt": c.get("dueAt"), "late": bool(c.get("dueAt")) and c["stage"] != "closed" and c["dueAt"] < now, "stageSince": c.get("stageSince"),
         "gaps": gap_summary(c, ctx["rules"]), "stopFlags": flags, "acceptanceExpired": bool(E.acceptance_expired(c, now)),
@@ -249,7 +249,7 @@ def case_detail(c: dict, viewer: dict, ctx: dict) -> dict:
         "now": now,
         "rounds": round_views(c, viewer, rules),
         "decLabels": {d: review.dec_label(d, c.get("tier"), c["stage"]) for d in review.DEC_LABEL},
-        # who may confirm a control on this case: experts and stakeholders plus the case's adviser, minus anyone the separation of duties rules out
+        # who may confirm a control on this case: experts and stakeholders plus the case's advisor, minus anyone the separation of duties rules out
         "confirmers": confirmer_ids(c),
         # why a reviewer who cannot review this case is left out (build 27 waitingOn)
         "dutyBlock": people.duty_block(c, viewer["id"], viewer["role"]) if viewer.get("role") in ("panel", "exec") and c["stage"] in ("panel", "exec") else "",
@@ -259,8 +259,8 @@ def case_detail(c: dict, viewer: dict, ctx: dict) -> dict:
 def confirmer_ids(c: dict) -> list[str]:
     """People who can be named to confirm a control. JavaScript ``attesterPeople`` filtered by ``dutyBlock(c, id, 'confirm')``."""
     ps = [p for p in constants.PEOPLE if p["role"] in ("sme", "stakeholder")]
-    adv = constants.by_id(c.get("adviserId")) if c.get("adviserId") else None
-    if adv and adv.get("role") == "adviser":
+    adv = constants.by_id(c.get("advisorId")) if c.get("advisorId") else None
+    if adv and adv.get("role") == "advisor":
         ps.append(adv)
     return [p["id"] for p in ps if not people.duty_block(c, p["id"], "confirm")]
 

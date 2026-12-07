@@ -48,7 +48,7 @@ export function NewSuggestionPage() {
         <div className="field"><label htmlFor="n_unit">Business unit</label>
           <select id="n_unit" value={unitId} onChange={e => setUnitId(e.target.value)}>
             {(boot.rules.units || []).map((u: Dict) => <option key={u.id} value={u.id}>{u.label}</option>)}
-          </select><span className="small muted">Your adoption adviser for this unit is alerted to new ideas. Change it if the idea belongs to another unit.</span></div>
+          </select><span className="small muted">Your adoption advisor for this unit is alerted to new ideas. Change it if the idea belongs to another unit.</span></div>
         <div className="row"><button className="btn primary" disabled={busy} onClick={() => title.trim() && idea.trim() ? submit() : toast('Add a title and a short description.', true)}>Log suggestion</button>
           <button className="btn ghost" onClick={() => go('queue')}>Cancel</button></div>
         <p className="small muted">Submitting as {me.name}.</p>

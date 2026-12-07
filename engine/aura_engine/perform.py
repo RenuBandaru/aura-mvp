@@ -32,7 +32,7 @@ from .forms import ONGOING_BASIS, budget_flag, changed_fields, form_diff, three_
 from .jsx import (UNDEF, clone, date_string, is_nan, js_json, js_or, js_round, js_str, nullish, num_or_zero, strip_end, text_or_blank,
                   to_locale, to_num, truthy, unique)
 from .matching import unclaimed_required
-from .people import OWNER_ROLES, assign_adviser, duty_block, owner_of, role_name, self_confirmed, sync_owner, training_blocks, training_msg
+from .people import OWNER_ROLES, assign_advisor, duty_block, owner_of, role_name, self_confirmed, sync_owner, training_blocks, training_msg
 from .review import (FIRMABLE, dec_label, deadlock_options, rev_blockers, rev_deadlock, rev_pool, rev_quorum_waivable, rev_ready, rev_votes,
                      remind_case, terms_diff, terms_gaps, terms_now, vote_key)
 from .triage import due_for, estimate_days, run_scoring, run_triage
@@ -121,14 +121,14 @@ class _Run:
     def mail(self, to, subject: str, body: str, kind: str = "", x=None, skip_actor: bool = False) -> None:
         """Queue an email in the outbox. JavaScript ``mail``.
 
-        Mail to the submitter is copied to the owner (if someone else) and the adviser. ``x`` holds
+        Mail to the submitter is copied to the owner (if someone else) and the advisor. ``x`` holds
         the parts of the rich email layout (banner, notes, button) and is stored as JSON text.
         """
         c = self.c
         base = _concat(to)
         extra = []
         if c.get("submitterId") in base:
-            ow, ad = owner_of(c), c.get("adviserId")
+            ow, ad = owner_of(c), c.get("advisorId")
             if truthy(ow) and ow != c.get("submitterId"):
                 extra.append(ow)
             if truthy(ad):
@@ -378,12 +378,12 @@ class _Run:
                   + '". If you were asked about other controls on this case, those requests are unchanged.', "notice")
 
     def sync_unit(self) -> None:
-        """If the form names a different business unit, change the adviser to match. JavaScript ``syncUnit``."""
+        """If the form names a different business unit, change the advisor to match. JavaScript ``syncUnit``."""
         c = self.c
         u = (c.get("form") or {}).get("unitId")
         if truthy(u) and u != c.get("unitId"):
-            assign_adviser(c, self.R, u)
-            self.log("Business unit changed", "The adviser is now " + by_id(c["adviserId"])["name"] + ".")
+            assign_advisor(c, self.R, u)
+            self.log("Business unit changed", "The advisor is now " + by_id(c["advisorId"])["name"] + ".")
 
     def build_atts(self) -> None:
         """Bring confirmation requests in line with the form: ask new confirmers, keep existing answers, retire the rest. JavaScript ``buildAtts``."""
@@ -699,13 +699,13 @@ class _Run:
 
     # ---- Suggestion and use case ----
 
-    def do_ask_adviser(self):
+    def do_ask_advisor(self):
         c = self.c
         gaps = [n["text"] for n in unclaimed_required(c.get("form") or {}, self.R)]
         h = {"id": "h" + str(len(c.get("helpRequests") or []) + 1), "by": self.actor["id"], "at": self.now, "message": text_or_blank(self.inp.get("message")),
              "controls": gaps, "status": "open"}
         c["helpRequests"] = js_or(c.get("helpRequests"), []) + [h]
-        ad = js_or(c.get("adviserId"), lead_id())
+        ad = js_or(c.get("advisorId"), lead_id())
         title = js_str(c.get("title", UNDEF))
         # This email has no rich layout, so unlike the others it has no "x" key at all.
         c["outbox"].append({"ts": self.now, "n": len(c["outbox"]), "to": [ad], "subject": "Help requested: " + title,
@@ -719,14 +719,14 @@ class _Run:
                 h["status"] = "done"
                 h["doneBy"] = self.actor["id"]
                 h["doneAt"] = self.now
-        self.log("Help given", js_or(self.note, "The adviser marked the help request done."))
+        self.log("Help given", js_or(self.note, "The advisor marked the help request done."))
 
-    def do_set_adviser(self):
-        adviser = self.inp.get("adviser")
-        self.c["adviserId"] = adviser
-        self.log("Adviser changed", by_id(adviser)["name"] + " is now the adoption adviser.")
-        if adviser != self.actor["id"]:
-            self.mail(adviser, "You are now the adviser: " + js_str(self.c.get("title", UNDEF)), self.actor["name"] + " named you the adoption adviser for this case.", "notice")
+    def do_set_advisor(self):
+        advisor = self.inp.get("advisor")
+        self.c["advisorId"] = advisor
+        self.log("Advisor changed", by_id(advisor)["name"] + " is now the adoption advisor.")
+        if advisor != self.actor["id"]:
+            self.mail(advisor, "You are now the advisor: " + js_str(self.c.get("title", UNDEF)), self.actor["name"] + " named you the adoption advisor for this case.", "notice")
 
     def do_develop(self):
         c = self.c

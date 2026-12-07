@@ -64,7 +64,7 @@ def actions_for(c: dict, actor: dict, ctx: dict) -> list[dict]:
     subm = by_id(c.get("submitterId"))["name"]
     # sep_b: why a reviewer is kept off this case by separation of duties ('' when they are not).
     sep_b = duty_block(c, actor["id"], "exec" if role == "exec" else "panel") if role in ("panel", "exec", "lead") else ""
-    adv = actor.get("id") == c["adviserId"] if truthy(c.get("adviserId")) else role == "adviser"
+    adv = actor.get("id") == c["advisorId"] if truthy(c.get("advisorId")) else role == "advisor"
     help_open = any(h.get("status") == "open" for h in (c.get("helpRequests") or []))
 
     def back_intro() -> str:
@@ -237,16 +237,16 @@ def actions_for(c: dict, actor: dict, ctx: dict) -> list[dict]:
     def tiers_above(t):
         return [{"v": x, "l": TIER_LABEL[x]} for x in TIERS if t_idx(x) > t_idx(t)]
 
-    ask_adviser_fields = [{"name": "message", "label": "What do you need help with? (optional)", "type": "textarea", "required": False}]
+    ask_advisor_fields = [{"name": "message", "label": "What do you need help with? (optional)", "type": "textarea", "required": False}]
 
-    def ask_adviser_intro() -> str:
+    def ask_advisor_intro() -> str:
         # Build 27 fell back to "the governance lead" here, but its person lookup never fails, so the fallback never shows.
-        name = by_id(c.get("adviserId"))["name"]
-        return "Your adoption adviser is " + name + ". They will get your request in their queue and by email."
+        name = by_id(c.get("advisorId"))["name"]
+        return "Your adoption advisor is " + name + ". They will get your request in their queue and by email."
 
-    def adviser_choice() -> list[dict]:
-        return [{"name": "adviser", "label": "Adoption adviser", "type": "select", "required": True, "value": js_or(c.get("adviserId"), ""),
-                 "options": [{"v": x["id"], "l": x["name"]} for x in PEOPLE if x["role"] in ("adviser", "lead")]}]
+    def advisor_choice() -> list[dict]:
+        return [{"name": "advisor", "label": "Adoption advisor", "type": "select", "required": True, "value": js_or(c.get("advisorId"), ""),
+                 "options": [{"v": x["id"], "l": x["name"]} for x in PEOPLE if x["role"] in ("advisor", "lead")]}]
 
     # ---- A consult request waiting on this person ----
     mine_consult = next((k for k in (c.get("consults") or []) if k.get("personId") == actor.get("id") and k.get("status") == "pending"), None)
@@ -261,11 +261,11 @@ def actions_for(c: dict, actor: dict, ctx: dict) -> list[dict]:
         if mine or adv:
             A("develop", "Develop into a use case", tone="primary", fields=[note_field(False)])
         if mine and not adv:
-            A("ask_adviser", "Ask adoption adviser", fields=ask_adviser_fields, confirmLabel="Send request", intro=ask_adviser_intro())
+            A("ask_advisor", "Ask adoption advisor", fields=ask_advisor_fields, confirmLabel="Send request", intro=ask_advisor_intro())
         if adv and help_open:
             A("help_done", "Mark help given", fields=[note_field(False)])
         if role == "lead":
-            A("set_adviser", "Change adviser", fields=adviser_choice())
+            A("set_advisor", "Change advisor", fields=advisor_choice())
 
     elif stage == "use_case":
         so = c.get("signoff")
@@ -281,11 +281,11 @@ def actions_for(c: dict, actor: dict, ctx: dict) -> list[dict]:
                 A("withdraw_signoff", "Withdraw sign-off request", fields=[note_field(False)])
         elif mine or adv:
             if mine and not adv:
-                A("ask_adviser", "Ask adoption adviser", fields=ask_adviser_fields, confirmLabel="Send request", intro=ask_adviser_intro())
+                A("ask_advisor", "Ask adoption advisor", fields=ask_advisor_fields, confirmLabel="Send request", intro=ask_advisor_intro())
             if adv and help_open:
                 A("help_done", "Mark help given", fields=[note_field(False)])
             if role == "lead":
-                A("set_adviser", "Change adviser", fields=adviser_choice())
+                A("set_advisor", "Change advisor", fields=advisor_choice())
             sub = A("submit", "Submit for triage" if own == actor.get("id") else "Request owner sign-off", tone="primary", form=True)
             bl = training_blocks(ctx.get("training"), actor, R, ctx.get("now"))
             if bl:
@@ -450,7 +450,7 @@ def actions_for(c: dict, actor: dict, ctx: dict) -> list[dict]:
         if truthy(closed) and truthy(closed.get("notPermitted")):
             if role == "lead":
                 A("allow_again", 'Remove "not permitted"', tone="warn",
-                  intro="This idea was marked not permitted. Removing the mark lets the submitter, the owner, an adviser or you return it to the suggestion box.",
+                  intro="This idea was marked not permitted. Removing the mark lets the submitter, the owner, an advisor or you return it to the suggestion box.",
                   fields=[note_field(True)])
         elif mine or actor.get("id") == owner_of(c) or role == "lead" or adv:
             A("reopen", "Return to the suggestion box", fields=[note_field(False)])
@@ -514,8 +514,8 @@ def _lead_consult_actions(c: dict, R: dict, ctx: dict, A) -> None:
             "askedQ": k.get("question", UNDEF) if k else "", "responded": bool(k) and k.get("status") != "pending",
             "held": bool(k) and k.get("required") is not False, "qDefault": js_or(a.get("question"), ""),
         })
-    adviser = by_id(c.get("adviserId")) if truthy(c.get("adviserId")) else None
-    stk_people = with_role("stakeholder") + ([adviser] if adviser and adviser.get("role") == "adviser" else [])
+    advisor = by_id(c.get("advisorId")) if truthy(c.get("advisorId")) else None
+    stk_people = with_role("stakeholder") + ([advisor] if advisor and advisor.get("role") == "advisor" else [])
     stk = [opt_of(p) for p in stk_people if not duty_block(c, p["id"], "stakeholder")]
     pre = [o["v"] for o in sme_opts if not o["blocked"] and (o["asked"] or o["v"] in need)]
     pre_req = [o["v"] for o in sme_opts if not o["blocked"] and ((o["asked"] and o["held"]) or (o["v"] in need and need[o["v"]]["level"] == "required"))]

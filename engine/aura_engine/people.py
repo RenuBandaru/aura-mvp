@@ -1,4 +1,4 @@
-"""Who does what on a case: owners, advisers, training gates, separation of duties, catalog matching."""
+"""Who does what on a case: owners, advisors, training gates, separation of duties, catalog matching."""
 
 from __future__ import annotations
 
@@ -29,24 +29,24 @@ def sync_owner(c: dict) -> None:
         c["form"]["owner"] = by_id(c["form"]["ownerId"])["name"]
 
 
-def adviser_for_unit(unit_id, r0):
-    """The adoption adviser for a business unit; the governance lead if none is named. JavaScript ``adviserForUnit``."""
+def advisor_for_unit(unit_id, r0):
+    """The adoption advisor for a business unit; the governance lead if none is named. JavaScript ``advisorForUnit``."""
     u = next((x for x in (norm_rules(r0).get("units") or []) if x["id"] == unit_id), None)
-    if u and truthy(u.get("adviserId")) and by_id(u["adviserId"]):
-        return u["adviserId"]
+    if u and truthy(u.get("advisorId")) and by_id(u["advisorId"]):
+        return u["advisorId"]
     return lead_id()
 
 
-def assign_adviser(c: dict, r0, unit_id=None) -> dict:
-    """Set the case's unit (given, or kept, or the submitter's) and its adviser. JavaScript ``assignAdviser``."""
+def assign_advisor(c: dict, r0, unit_id=None) -> dict:
+    """Set the case's unit (given, or kept, or the submitter's) and its advisor. JavaScript ``assignAdvisor``."""
     c["unitId"] = js_or(unit_id, c.get("unitId"), unit_of(c.get("submitterId")))
-    c["adviserId"] = adviser_for_unit(c["unitId"], r0)
+    c["advisorId"] = advisor_for_unit(c["unitId"], r0)
     return c
 
 
 def role_name(p: dict) -> str:
     """A person's role in lower-case words, for email text. JavaScript ``roleName``."""
-    names = {"lead": "governance lead", "adviser": "adoption adviser", "sme": "expert", "exec": "executive",
+    names = {"lead": "governance lead", "advisor": "adoption advisor", "sme": "expert", "exec": "executive",
              "auditor": "auditor", "submitter": "submitter", "stakeholder": "stakeholder"}
     return js_or(names.get(p.get("role")), p.get("role"))
 
@@ -119,9 +119,9 @@ def duty_block(c: dict, pid, kind: str) -> str:
         return f"{js_str(nm)} is the submitter or owner of this use case and cannot {verb} on it."
     if p.get("role") == "lead" and kind in ("confirm", "stakeholder", "expert"):
         return f"{js_str(nm)} is the governance lead, who reviews cases, and cannot {verb} on any case."
-    if pid == c.get("adviserId"):
+    if pid == c.get("advisorId"):
         if p.get("role") != "lead" and kind in ("expert", "panel", "exec"):
-            return f"{js_str(nm)} is the adoption adviser on this use case and cannot {verb} on it."
+            return f"{js_str(nm)} is the adoption advisor on this use case and cannot {verb} on it."
     if any(k.get("kind") == "sme" and k.get("personId") == pid for k in (c.get("consults") or [])) and kind in ("panel", "exec", "confirm"):
         return f"{js_str(nm)} was consulted as an expert on this use case and cannot {verb} on it."
     reviews = p.get("role") in ("panel", "exec") or any(n.get("by") == pid for n in (c.get("panelNotes") or []))

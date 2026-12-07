@@ -72,7 +72,7 @@ def queue(store: Store, pid: str) -> dict:
     in_queue = {i["id"] for i in items}
     rows = [views.case_row(c, ctx) for c in sorted(store.cases, key=lambda x: x["id"]) if c["id"] not in in_queue]
     return {"items": items, "mine": [r for r in rows if r["submitterId"] == pid],
-            "advised": [r for r in rows if r["adviserId"] == pid and r["submitterId"] != pid]}
+            "advised": [r for r in rows if r["advisorId"] == pid and r["submitterId"] != pid]}
 
 
 def list_cases(store: Store, pid: str) -> list[dict]:
@@ -156,15 +156,15 @@ def create_case(store: Store, pid: str, title: str, idea: str, unit_id: str | No
 
 def new_suggestion(store: Store, actor: dict, title: str, idea: str, unit_id: str | None = None, case_id: str | None = None,
                    form: dict | None = None) -> dict:
-    """Create and save a suggestion from ``actor``, and tell their adviser. Shared with the CSV import, which may
+    """Create and save a suggestion from ``actor``, and tell their advisor. Shared with the CSV import, which may
     keep its own ID and fill in some of the use case form (``form``) for the submitter to finish."""
     with store.lock:
         ctx = store.ctx()
-        nc = E.assign_adviser(E.new_case(case_id or store.next_case_id(), title, idea, actor["id"], ctx["now"], ctx["rv"]), store.rules, unit_id or None)
+        nc = E.assign_advisor(E.new_case(case_id or store.next_case_id(), title, idea, actor["id"], ctx["now"], ctx["rv"]), store.rules, unit_id or None)
         if form:
             nc["form"] = {**nc["form"], **form}
-        if nc.get("adviserId") and nc["adviserId"] != actor["id"]:
-            nc["outbox"].append({"ts": ctx["now"], "n": len(nc["outbox"]), "to": [nc["adviserId"]], "subject": "New idea in your business unit: " + title,
+        if nc.get("advisorId") and nc["advisorId"] != actor["id"]:
+            nc["outbox"].append({"ts": ctx["now"], "n": len(nc["outbox"]), "to": [nc["advisorId"]], "subject": "New idea in your business unit: " + title,
                                  "body": actor["name"] + " logged a new idea: " + idea, "kind": "notice", "auto": True})
         store.put_case(nc)
         store.save()

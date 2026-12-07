@@ -50,9 +50,9 @@ def test_queue_matches_the_people_who_can_act(api):
     assert auditor["items"] == []  # the auditor only reads
 
 
-def test_suggestion_to_use_case_and_mail_to_adviser(api):
+def test_suggestion_to_use_case_and_mail_to_advisor(api):
     status, made = api("POST", "/api/cases", pid="p_priya", body={"title": "Pump failure alerts", "idea": "Predict pump failures from vibration data."})
-    assert status == 200 and made["case"]["adviserId"] == "p_grant"
+    assert status == 200 and made["case"]["advisorId"] == "p_grant"
     cid = made["case"]["id"]
     assert made["case"]["outbox"][-1]["to"] == ["p_grant"]
     status, dev = api("POST", f"/api/cases/{cid}/actions/develop", pid="p_grant", body={"input": {}})
@@ -320,7 +320,7 @@ def test_form_preview_counts_section_gaps_and_the_before_you_submit_check(api):
 def test_case_lists_only_eligible_confirmers(api):
     _, d = api("GET", "/api/cases/UC-1003")
     ok = d["confirmers"]
-    assert "p_grant" in ok  # the case's adoption adviser may confirm
+    assert "p_grant" in ok  # the case's adoption advisor may confirm
     assert "p_ravi" not in ok and "p_claire" not in ok  # consulted as experts on UC-1003
     assert "p_elena" not in ok and "p_sam" not in ok  # the lead and panel reviewers review, so they cannot confirm
     assert ok == ["p_jack", "p_hannah", "p_luis", "p_tamika", "p_mei", "p_omar", "p_mina", "p_grant"]

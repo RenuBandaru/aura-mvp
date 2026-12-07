@@ -16,7 +16,7 @@ export const TierChip = ({ tier, label }: { tier?: string; label?: string }) =>
 /** The filled warning triangle build 27 puts before alerts (its ALERT). */
 export const ALERT = <svg className="ico" viewBox="0 0 16 16" width="14" height="14" aria-hidden="true"><path d="M8 1.6 15.2 14H0.8z" fill="currentColor" /><path d="M8 6.2v3.8M8 11.7v.5" stroke="var(--surface)" strokeWidth="1.7" strokeLinecap="round" /></svg>;
 
-/** The question-mark circle on the "Ask adviser" button (build 27's HELP_ICO). */
+/** The question-mark circle on the "Ask advisor" button (build 27's HELP_ICO). */
 export const HELP_ICO = <svg className="hlp" aria-hidden="true" width="16" height="16" viewBox="0 0 16 16"><circle cx="8" cy="8" r="7" fill="none" stroke="currentColor" strokeWidth="1.5" /><path d="M6 6.2a2 2 0 1 1 3 1.7c-.7.4-1 .8-1 1.6" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" /><circle cx="8" cy="11.8" r=".9" fill="currentColor" /></svg>;
 
 /** The case-page and queue gauge: "Risk tier", four segments filled up to the tier, and its name. JavaScript tierMeter. */

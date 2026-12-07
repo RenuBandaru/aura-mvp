@@ -29,6 +29,23 @@ def clock_ms() -> int:
     return int(fixed) if fixed else int(time.time() * 1000)
 
 
+def migrate(v):
+    """Bring data saved by an older version up to date, in place. v1.0 spells "advisor" with an o:
+    ``adviserId`` keys become ``advisorId`` and the ``adviser`` role becomes ``advisor``. Audit text is
+    left alone so its hashes still verify."""
+    if isinstance(v, list):
+        for x in v:
+            migrate(x)
+    elif isinstance(v, dict):
+        if "adviserId" in v:
+            v["advisorId"] = v.pop("adviserId")
+        if v.get("role") == "adviser":
+            v["role"] = "advisor"
+        for x in v.values():
+            migrate(x)
+    return v
+
+
 class Store:
     """The app's data, with simple load, save and reset."""
 
@@ -37,7 +54,7 @@ class Store:
         self.lock = threading.RLock()
         self.data: dict = {}
         if self.path and self.path.exists():
-            self.data = json.loads(self.path.read_text(encoding="utf-8"))
+            self.data = migrate(json.loads(self.path.read_text(encoding="utf-8")))
             self.data.setdefault("people", E.sample_people())  # files saved before people were editable
             self.activate()
         else:
@@ -61,7 +78,7 @@ class Store:
     def replace_all(self, data: dict) -> None:
         """Swap in a whole data set (a restored backup) and save it."""
         with self.lock:
-            self.data = data
+            self.data = migrate(data)
             self.activate()
             self.save()
 

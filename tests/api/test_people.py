@@ -17,7 +17,7 @@ PEOPLE_CSV = ("Name,Email,Role,Business unit,Title or area\r\n"
               "Jane Example,jane.example@example.com,Subject matter expert,\"Finance, HR and IT\",Cybersecurity\r\n"
               "Sam Placeholder,sam.placeholder@example.com,panel reviewer,u_corp,Finance\r\n"
               "Lee Lead,lee.lead@example.com,Governance lead,Legal and compliance,Chair\r\n"
-              "Ada Adviser,ada.adviser@example.com,Advisor,Plant operations and manufacturing,AI adoption\r\n")
+              "Ada Advisor,ada.advisor@example.com,Advisor,Plant operations and manufacturing,AI adoption\r\n")
 
 
 @pytest.fixture
@@ -89,22 +89,22 @@ def test_start_fresh_then_replace_people_and_import_cases(api):
     assert api("POST", "/api/admin/clear")[1] == {"ok": True, "removed": 18}
     out = api("POST", "/api/admin/people/import", body={"csv": PEOPLE_CSV, "mode": "replace"})[1]
     assert out["applied"] and out["added"] == 4 and out["removed"] == 23
-    # The rules still name sample advisers and experts, so the admin is told what to fix.
+    # The rules still name sample advisors and experts, so the admin is told what to fix.
     assert any("Business unit" in g for g in out["ruleGaps"]) and any("Consult area" in g for g in out["ruleGaps"])
     names = [p["name"] for p in api("GET", "/api/bootstrap", pid=None)[1]["people"]]
-    assert sorted(names) == ["Ada Adviser", "Demo admin", "Jane Example", "Lee Lead", "Sam Placeholder"]
+    assert sorted(names) == ["Ada Advisor", "Demo admin", "Jane Example", "Lee Lead", "Sam Placeholder"]
 
     cases = ("ID,Title,Description,Submitter email\r\n"
              "UC-03,Example chat assistant,,\r\n"
              ",Example invoice capture,Read invoices into the ledger,sam.placeholder@example.com\r\n")
     out = api("POST", "/api/admin/cases/import", body={"csv": cases})[1]
     assert out["applied"] is False and out["errors"] == ["Row 2: no submitter. Pick who logs rows without one."]
-    out = api("POST", "/api/admin/cases/import", body={"csv": cases, "defaultSubmitter": "p_ada_adviser"})[1]
+    out = api("POST", "/api/admin/cases/import", body={"csv": cases, "defaultSubmitter": "p_ada_advisor"})[1]
     assert out == {"applied": True, "added": 2, "ids": ["UC-03", "UC-1001"], "skippedColumns": []}
-    status, case = api("GET", "/api/cases/UC-03", pid="p_ada_adviser")
+    status, case = api("GET", "/api/cases/UC-03", pid="p_ada_advisor")
     assert status == 200 and case["case"]["stage"] == "suggestion" and case["case"]["idea"] == "Example chat assistant"
     # The same ID cannot be imported twice.
-    out = api("POST", "/api/admin/cases/import", body={"csv": cases, "defaultSubmitter": "p_ada_adviser"})[1]
+    out = api("POST", "/api/admin/cases/import", body={"csv": cases, "defaultSubmitter": "p_ada_advisor"})[1]
     assert out["errors"][0] == "Row 2: another use case already has the ID UC-03."
 
 
@@ -188,3 +188,14 @@ def test_template_imports_cleanly(api):
 def test_people_import_warns_about_skipped_columns(api):
     out = api("POST", "/api/admin/people/import", body={"csv": PEOPLE_CSV.replace("Title or area", "Title or area,Phone")})[1]
     assert out["applied"] and out["skippedColumns"] == ["Phone"]
+
+
+def test_migrate_renames_old_adviser_spelling():
+    from aura_api.store import migrate
+    old = {"people": [{"id": "p1", "role": "adviser"}], "rules": {"units": [{"id": "u", "adviserId": "p1"}]},
+           "cases": [{"id": "c", "adviserId": "p1", "audit": [{"note": "The adviser is now X."}]}]}
+    new = migrate(old)
+    assert new["people"][0]["role"] == "advisor"
+    assert new["rules"]["units"][0] == {"id": "u", "advisorId": "p1"}
+    assert new["cases"][0]["advisorId"] == "p1" and "adviserId" not in new["cases"][0]
+    assert new["cases"][0]["audit"][0]["note"] == "The adviser is now X."  # audit text untouched

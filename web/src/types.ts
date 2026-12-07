@@ -60,7 +60,7 @@ export interface Action {
 }
 
 export interface CaseRow {
-  id: string; title: string; submitterId: string; ownerId?: string; adviserId?: string;
+  id: string; title: string; submitterId: string; ownerId?: string; advisorId?: string;
   stage: string; stageLabel: string; tier?: string; tierLabel: string; returned: boolean;
   dueAt?: number; late: boolean; stageSince?: number;
   gaps: { gates: number; newStops: number; other: number };

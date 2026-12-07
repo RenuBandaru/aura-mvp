@@ -34,7 +34,7 @@ MAX_ERRORS = 15
 
 # Words people may write in the Role column, mapped to AURA's roles. Labels from ROLE_LABEL count too.
 ROLE_WORDS = {
-    "submitter": "submitter", "adviser": "adviser", "advisor": "adviser", "ai adviser": "adviser", "ai advisor": "adviser",
+    "submitter": "submitter", "advisor": "advisor", "adviser": "advisor", "ai advisor": "advisor", "ai adviser": "advisor",
     "lead": "lead", "governance lead": "lead", "panel": "panel", "panel reviewer": "panel", "reviewer": "panel",
     "sme": "sme", "expert": "sme", "stakeholder": "stakeholder", "exec": "exec", "executive": "exec",
     "auditor": "auditor", "admin": "admin",
@@ -154,7 +154,7 @@ def _references(store: Store) -> dict[str, dict]:
         key = json.dumps(p["id"])
         r = {"cases": sum(1 for kind, t in texts if kind == "case" and key in t),
              "tools": sum(1 for kind, t in texts if kind == "tool" and key in t),
-             "rules": [u["label"] + " (business unit adviser)" for u in store.rules.get("units") or [] if u.get("adviserId") == p["id"]]
+             "rules": [u["label"] + " (business unit advisor)" for u in store.rules.get("units") or [] if u.get("advisorId") == p["id"]]
              + [a["label"] + " (consult area)" for a in store.rules.get("consultAreas") or [] if a.get("personId") == p["id"]]}
         out[p["id"]] = r
     return out
@@ -165,9 +165,9 @@ def rule_gaps(store: Store) -> list[str]:
     ids = {p["id"]: p for p in store.people}
     gaps = []
     for u in store.rules.get("units") or []:
-        p = ids.get(u.get("adviserId"))
-        if not p or p["role"] not in ("adviser", "lead"):
-            gaps.append("Business unit \"" + u["label"] + "\" has no adviser in the people list. Pick one on Rules, Business units.")
+        p = ids.get(u.get("advisorId"))
+        if not p or p["role"] not in ("advisor", "lead"):
+            gaps.append("Business unit \"" + u["label"] + "\" has no advisor in the people list. Pick one on Rules, Business units.")
     for a in store.rules.get("consultAreas") or []:
         if a.get("enabled") is False:
             continue

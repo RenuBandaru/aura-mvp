@@ -86,7 +86,7 @@ export function App() {
     try { await get('/cases/UC-' + m[1]); } catch { state.toast('No use case UC-' + m[1] + ' was found.', true); return; }
     setLookup(''); go('case', 'UC-' + m[1]); window.scrollTo(0, 0);
   };
-  const groups = ['submitter', 'adviser', 'lead', 'panel', 'sme', 'stakeholder', 'exec', 'auditor', 'admin'];
+  const groups = ['submitter', 'advisor', 'lead', 'panel', 'sme', 'stakeholder', 'exec', 'auditor', 'admin'];
   const clockDays = Math.round((state.boot.clockOffsetMs || 0) / 86400000);
   const navItem = (page: string, label: string, count?: number) => (
     <button className="item" aria-current={route.page === page || (page === 'cases' && route.page === 'case') ? 'page' : undefined} onClick={() => go(page)}>

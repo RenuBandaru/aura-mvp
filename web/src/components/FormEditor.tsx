@@ -132,7 +132,7 @@ export function FormEditor({ d, form, setForm, onPreview, unitId, accepting, ret
         {T('process', 'Affected process or department')}
         <div className="field"><label htmlFor="uf_unitId">Business unit</label>
           <select id="uf_unitId" value={form.unitId || unitId || ''} onChange={e => set('unitId', e.target.value)}>
-            {(R.units || []).map((u: Dict) => <option key={u.id} value={u.id}>{u.label}</option>)}</select><Help t="Decides your adoption adviser." /></div>
+            {(R.units || []).map((u: Dict) => <option key={u.id} value={u.id}>{u.label}</option>)}</select><Help t="Decides your adoption advisor." /></div>
         {T('users', 'Who will use it')}
         <div className={'field' + (need('ownerId') || need('owner') ? ' need' : '')}><label htmlFor="uf_ownerId">Owner (accountable, usually holds the budget)</label>
           <select id="uf_ownerId" value={ownerId} disabled={accepting} onChange={e => set('ownerId', e.target.value)}>
@@ -145,7 +145,7 @@ export function FormEditor({ d, form, setForm, onPreview, unitId, accepting, ret
       </div><Nav k="about" /></div>}
 
       {show('cost') && <div className="fallsec"><h3 style={{ margin: '0 0 4px' }}>Cost and budget</h3>
-        <p className="muted small" style={{ marginBottom: 6 }}>This is where the adoption adviser and the owner get involved. Zero is a valid answer, but it must be entered. Include token and subscription costs in the ongoing cost.</p>
+        <p className="muted small" style={{ marginBottom: 6 }}>This is where the adoption advisor and the owner get involved. Zero is a valid answer, but it must be entered. Include token and subscription costs in the ongoing cost.</p>
         <div className="formgrid">
         {N('costUSD', 'One-time cost (USD)')}{N('ongoingCostUSD', 'Ongoing cost (USD)')}
         <div className="field"><label htmlFor="uf_ongoingBasis">The ongoing cost is</label>
@@ -190,7 +190,7 @@ export function FormEditor({ d, form, setForm, onPreview, unitId, accepting, ret
       {show('controls') && <div className="fallsec"><h3 style={{ margin: '0 0 6px' }}>Controls in place or planned</h3>
         {naCtl.length > 0 && <div className="callout warn" style={{ marginBottom: 8 }}><b>{naCtl.length === 1 ? 'A control you claimed no longer applies' : naCtl.length + ' controls you claimed no longer apply'} to your answers</b>
           <span className="small">{naCtl.map((k: Dict) => k.short || k.text).join('; ')}. They earn no credit now, but nothing is lost: if you change the answer back they count again, with their evidence and confirmations. You can leave them, or untick them to remove them. A confirmer who was asked will be told their input is no longer needed for that control.</span></div>}
-        <p className="muted small" style={{ marginBottom: 6 }}>Your answers decide which controls are <b>required</b> for this use case. Claim each required control before you submit. If you cannot back a claim, work with the owner, the adoption adviser, or the governance lead before you submit. Recommended controls are optional. Controls marked "Needs confirmation" need a named person to confirm them. Evidence you attach also counts as support. On other controls, name a confirmer too: it strengthens your request. Approval is never held up waiting for one. You can send the requests before you submit: the people you name can respond any time before approval.</p>
+        <p className="muted small" style={{ marginBottom: 6 }}>Your answers decide which controls are <b>required</b> for this use case. Claim each required control before you submit. If you cannot back a claim, work with the owner, the adoption advisor, or the governance lead before you submit. Recommended controls are optional. Controls marked "Needs confirmation" need a named person to confirm them. Evidence you attach also counts as support. On other controls, name a confirmer too: it strengthens your request. Approval is never held up waiting for one. You can send the requests before you submit: the people you name can respond any time before approval.</p>
         <div className="checks" id="ctlbox">{controls.map((k: Dict) => {
           const picked = form.controls.includes(k.id), nd = needs[k.id], req = k.attest === 'required';
           const asked = (c.attestations || []).find((a: Dict) => a.controlId === k.id);

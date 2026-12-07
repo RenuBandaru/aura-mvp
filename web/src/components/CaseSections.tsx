@@ -86,7 +86,7 @@ export function UseCaseView({ d }: { d: CaseDetail }) {
   const { boot, name } = useApp();
   const c = d.case, f = c.form || {};
   if (c.stage === 'suggestion') return <div className="card"><h2>Use case details</h2><p style={{ whiteSpace: 'pre-wrap' }}>{c.idea}</p>
-    <p className="muted small" style={{ marginTop: 6 }}>This is still a suggestion. An adoption adviser or the submitter develops it into a use case.</p></div>;
+    <p className="muted small" style={{ marginTop: 6 }}>This is still a suggestion. An adoption advisor or the submitter develops it into a use case.</p></div>;
   const type = (boot.rules.ucTypes || []).find((t: Dict) => t.id === f.ucType);
   const early = c.stage === 'use_case';
   const last = (c.production?.biasReviews || []).slice(-1)[0];

@@ -337,19 +337,19 @@ function WhatIfTab({ draft, L }: { draft: Dict; L: Dict }) {
 
 function UnitsTab(p: TabProps) {
   const { draft, info, L } = p;
-  const lead = L.advisers.find((a: Dict) => a.lead)?.id || '';
+  const lead = L.advisors.find((a: Dict) => a.lead)?.id || '';
   return (
-    <div className="card"><div className="row" style={{ justifyContent: 'space-between' }}><h2>Business units and advisers</h2>
-      <button className="btn sm" onClick={() => p.put('units', [...draft.units, { id: 'u_' + Date.now().toString(36), label: 'New business unit', adviserId: lead }])}>Add business unit</button></div>
-      <p className="muted small" style={{ margin: '6px 0 8px' }}>Every user belongs to one business unit, and every unit has an adoption adviser. A new unit starts with the governance lead. New ideas alert the adviser of the unit chosen on the suggestion.</p>
+    <div className="card"><div className="row" style={{ justifyContent: 'space-between' }}><h2>Business units and advisors</h2>
+      <button className="btn sm" onClick={() => p.put('units', [...draft.units, { id: 'u_' + Date.now().toString(36), label: 'New business unit', advisorId: lead }])}>Add business unit</button></div>
+      <p className="muted small" style={{ margin: '6px 0 8px' }}>Every user belongs to one business unit, and every unit has an adoption advisor. A new unit starts with the governance lead. New ideas alert the advisor of the unit chosen on the suggestion.</p>
       <div className="tablewrap"><table className="rtab">
-        <thead><tr><th>Business unit</th><th>Adoption adviser</th><th>People</th><th></th></tr></thead>
+        <thead><tr><th>Business unit</th><th>Adoption advisor</th><th>People</th><th></th></tr></thead>
         <tbody>{draft.units.map((u: Dict, i: number) => {
           const n = info.units[u.id]?.people ?? 0, c = info.units[u.id]?.cases ?? 0;
           return <tr key={u.id}>
             <td><input type="text" aria-label="Business unit name" value={u.label} onChange={e => p.patchAt('units', i, { label: e.target.value })} /></td>
-            <td><select aria-label={'Adviser for ' + u.label} value={u.adviserId} onChange={e => p.patchAt('units', i, { adviserId: e.target.value })}>
-              {L.advisers.map((a: Dict) => <option key={a.id} value={a.id}>{a.name}{a.lead ? ' (governance lead)' : ''}</option>)}</select></td>
+            <td><select aria-label={'Advisor for ' + u.label} value={u.advisorId} onChange={e => p.patchAt('units', i, { advisorId: e.target.value })}>
+              {L.advisors.map((a: Dict) => <option key={a.id} value={a.id}>{a.name}{a.lead ? ' (governance lead)' : ''}</option>)}</select></td>
             <td className="small">{n} {n === 1 ? 'person' : 'people'}, {cases(c)}</td>
             <td>{n || c ? <span className="muted small">In use</span> : <button className="btn sm stop" onClick={() => p.removeAt('units', i)}>Remove</button>}</td></tr>;
         })}</tbody></table></div>

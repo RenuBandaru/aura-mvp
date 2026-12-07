@@ -185,21 +185,21 @@ def test_b64_estimate_in_scoring_notice():
 def test_b70_reject_not_permitted_and_reopen_rules():
     c = run(panel_ready("UC-1012", "reject"), "p_elena", "panel_reject", {"rationale": "We never allow this.", "notPermitted": ["np"]})
     assert c["stage"] == "closed" and truthy(c["closed"].get("notPermitted"))
-    sub, adv = c["submitterId"], c["adviserId"]
+    sub, adv = c["submitterId"], c["advisorId"]
     for pid in (sub, adv, "p_elena"):
         assert "reopen" not in names(c, pid), "reopen offered to " + pid
     assert "allow_again" in names(c, "p_elena"), "lead cannot undo"
-    assert "allow_again" not in names(c, adv), "adviser can undo"
+    assert "allow_again" not in names(c, adv), "advisor can undo"
     c = run(c, "p_elena", "allow_again", {"note": "revisit"})
     assert not truthy(c["closed"].get("notPermitted"))
     for pid in (sub, adv, "p_elena"):
         assert "reopen" in names(c, pid), "reopen missing for " + pid
 
 
-def test_b70_plain_reject_can_be_reopened_by_owner_adviser_lead():
+def test_b70_plain_reject_can_be_reopened_by_owner_advisor_lead():
     c = run(panel_ready("UC-1012", "reject"), "p_elena", "panel_reject", {"rationale": "Not now.", "notPermitted": []})
     assert not truthy(c["closed"].get("notPermitted"))
-    for pid in ("p_elena", c["adviserId"], c["submitterId"]):
+    for pid in ("p_elena", c["advisorId"], c["submitterId"]):
         assert "reopen" in names(c, pid), pid
 
 

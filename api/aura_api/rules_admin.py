@@ -41,7 +41,7 @@ def labels() -> dict:
         "ruleKinds": constants.RULE_KINDS, "rulePlural": constants.RULE_PLURAL, "kindOrder": constants.KIND_ORDER,
         "goalDefs": GOAL_DEFS, "scopeOpts": constants.SCOPE_OPTS, "autonomyOpts": constants.AUTONOMY_OPTS,
         "tiers": constants.TIERS, "tierLabels": constants.TIER_LABEL,
-        "advisers": [{"id": p["id"], "name": p["name"], "lead": p["role"] == "lead"} for p in constants.PEOPLE if p["role"] in ("adviser", "lead")],
+        "advisors": [{"id": p["id"], "name": p["name"], "lead": p["role"] == "lead"} for p in constants.PEOPLE if p["role"] in ("advisor", "lead")],
         "experts": [{"id": p["id"], "name": p["name"], "title": p.get("title", "")} for p in constants.PEOPLE if p["role"] == "sme"],
     }
 

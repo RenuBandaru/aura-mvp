@@ -17,7 +17,7 @@ ALL_KINDS = ("confirm", "stakeholder", "expert", "panel", "exec")
 
 def mk(sub, adv):
     c = E.new_case("UC-9100", "Case", "Idea text here", sub, NOW, 1)
-    c["adviserId"] = adv
+    c["advisorId"] = adv
     c["form"]["ownerId"] = sub
     return c
 
@@ -33,12 +33,12 @@ def test_submitter_and_owner_blocked_everywhere():
         assert E.duty_block(c, "p_priya", k) and E.duty_block(c, "p_hannah", k), k
 
 
-def test_adviser_may_confirm_and_be_stakeholder():
+def test_advisor_may_confirm_and_be_stakeholder():
     c = mk("p_priya", "p_grant")
     assert not E.duty_block(c, "p_grant", "confirm") and not E.duty_block(c, "p_grant", "stakeholder")
 
 
-def test_adviser_blocked_as_expert_panel_exec():
+def test_advisor_blocked_as_expert_panel_exec():
     c = mk("p_priya", "p_grant")
     for k in ("expert", "panel", "exec"):
         assert E.duty_block(c, "p_grant", k), k
@@ -48,7 +48,7 @@ def test_lead_is_a_reviewer_not_a_confirmer_stakeholder_or_expert():
     other = mk("p_priya", "p_grant")
     for k in ("confirm", "stakeholder", "expert"):
         assert E.duty_block(other, "p_elena", k), "other case " + k
-    own = mk("p_claire", "p_elena")  # the lead is the adviser here and may still review
+    own = mk("p_claire", "p_elena")  # the lead is the advisor here and may still review
     for k in ("confirm", "stakeholder", "expert"):
         assert E.duty_block(own, "p_elena", k), k
     for k in ("panel", "exec"):
@@ -81,28 +81,28 @@ def _returned_mail(c):
     return m
 
 
-def test_adviser_gets_the_returned_mail_once():
+def test_advisor_gets_the_returned_mail_once():
     c = sample("UC-1006")
-    adv = c["adviserId"]
+    adv = c["advisorId"]
     m = _returned_mail(c)
     if adv not in (c["submitterId"], "p_elena"):
-        assert adv in m["to"], "adviser missing"
+        assert adv in m["to"], "advisor missing"
     assert len(set(m["to"])) == len(m["to"]), "duplicates"
 
 
-def test_lead_acting_as_adviser_still_gets_the_returned_mail():
+def test_lead_acting_as_advisor_still_gets_the_returned_mail():
     c = sample("UC-1006")
-    c["adviserId"] = "p_elena"
+    c["advisorId"] = "p_elena"
     assert "p_elena" in _returned_mail(c)["to"]
 
 
-def test_adviser_developing_is_not_copied_on_their_own_action():
-    c = E.assign_adviser(E.new_case("UC-9200", "Idea", "Idea text here", "p_priya", NOW, 1), R)
+def test_advisor_developing_is_not_copied_on_their_own_action():
+    c = E.assign_advisor(E.new_case("UC-9200", "Idea", "Idea text here", "p_priya", NOW, 1), R)
     n0 = len(c["outbox"])
-    c = h.perform(c, "develop", {}, c["adviserId"])
+    c = h.perform(c, "develop", {}, c["advisorId"])
     m = next((x for x in c["outbox"][n0:] if "being developed" in x["subject"]), None)
     assert m, "no mail"
-    assert c["adviserId"] not in m["to"]
+    assert c["advisorId"] not in m["to"]
 
 
 def test_sample_data_has_no_stuck_required_consult():
