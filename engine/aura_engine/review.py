@@ -4,7 +4,7 @@ How a review decides (B-56, B-61, B-69):
 
 * Each reviewer records a decision (approve, waive the pilot, remediate, reject, escalate,
   abstain, or "awaiting input"), either firm or leaning, with a note. Votes are stored in
-  ``c["votes"]`` for the panel and ``c["xvotes"]`` for the executives, keyed by person id.
+  ``c["votes"]`` for the panel and ``c["xvotes"]`` for the AI Governance Team, keyed by person id.
 * The case can be finalized when at least N reviewers (the quorum for the tier) hold the same
   firm decision and nobody holds a different one. Abstain and awaiting input never count.
 * Required expert consults that are still open, or not yet requested, block firm decisions.
@@ -28,7 +28,7 @@ from .jsx import UNDEF, clone, date_string, js_json, js_or, js_str, nullish, to_
 from .people import duty_block
 
 DEC_LABEL = {"approve": "Approve for pilot", "waive": "Approve and waive pilot", "remediate": "Remediate", "reject": "Reject",
-             "escalate": "Send to executives", "abstain": "Abstain", "await": "Awaiting input"}
+             "escalate": "Send to the AI Governance Team", "abstain": "Abstain", "await": "Awaiting input"}
 # Decisions that can be held firm and so can finalize a case.
 FIRMABLE = ["approve", "waive", "remediate", "reject", "escalate"]
 

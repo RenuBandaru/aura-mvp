@@ -26,7 +26,7 @@ NOT_QUEUE_WORK = {"save_draft", "review_draft", "reopen", "allow_again", "reques
 
 # Roles that may read reviewers' notes and experts' responses in the activity log. (ui.js seesInternal)
 SEES_INTERNAL = {"lead", "panel", "exec", "auditor", "admin"}
-INTERNAL_LOG = re.compile(r"^(Panel note|Executive note|Expert responded|Stakeholder feedback)")
+INTERNAL_LOG = re.compile(r"^(Panel note|AI Governance Team note|Expert responded|Stakeholder feedback)")
 DAY = constants.DAY
 
 
@@ -104,7 +104,7 @@ def why_text(c: dict, person: dict, ctx: dict) -> str:
     if c.get("returned") and c["stage"] == "use_case":
         return ("The owner declined: " if c["returned"].get("from") == "owner" else "Returned: ") + (c["returned"].get("reason") or "")
     return {"suggestion": "New idea to shape into a use case.", "use_case": "Complete the details and submit for triage.",
-            "vetting": "Vet this case and choose where it goes next.", "panel": "Standing panel review.", "exec": "Executive decision.",
+            "vetting": "Vet this case and choose where it goes next.", "panel": "Standing panel review.", "exec": "AI Governance Team decision.",
             "pilot": "Pilot is running. Review when due.", "production": "In production. Monitoring review."}.get(c["stage"], "")
 
 
@@ -152,7 +152,7 @@ def review_view(c: dict, rules: dict, now: int) -> dict | None:
 def review_status(c: dict, rv: dict) -> dict:
     """Where the decision stands, in one line: a chip and a sentence. JavaScript ``reviewStatusHtml``."""
     X = c["stage"] == "exec"
-    who, any_one = ("executives", "executive") if X else ("reviewers", "reviewer")
+    who, any_one = ("AI Governance Team members", "AI Governance Team member") if X else ("reviewers", "reviewer")
     lab = lambda d: review.dec_label(d, c.get("tier"), c["stage"])  # noqa: E731
     rdy, dl, wq, N = rv["ready"], rv["deadlock"], rv["quorum"], rv["need"]
     if rdy and rdy.get("ok"):
@@ -162,9 +162,9 @@ def review_status(c: dict, rv: dict) -> dict:
         return {"chip": "Agreed, terms incomplete", "cls": "warn", "text": f"Everyone agrees on {lab(rdy['dec'])}, but these are missing: {'; '.join(rdy.get('gaps') or [])}."}
     if dl and dl.get("lean"):
         return {"chip": "Deadlock", "cls": "bad", "text": f"Everyone leans or holds {lab(dl['decs'][0])}, but too few are firm and the deadline has passed. Leanings count as firm now. "
-                + ("Any executive" if X else "The lead") + " can push it."}
+                + ("Any AI Governance Team member" if X else "The lead") + " can push it."}
     if dl:
-        return {"chip": "Deadlock", "cls": "bad", "text": f"The {who} disagree. " + ("Any executive" if X else "The lead") + " can break it."}
+        return {"chip": "Deadlock", "cls": "bad", "text": f"The {who} disagree. " + ("Any AI Governance Team member" if X else "The lead") + " can break it."}
     if wq:
         return {"chip": "Quorum short", "cls": "warn", "text": f"Only {wq['n']} of {wq['of']} reviewers are left and they agree. The lead can waive the quorum."}
     firm: dict = {}
@@ -513,8 +513,8 @@ def training_page(rules: dict, training: dict, person: dict, now: int) -> dict:
 # ---- dashboard ----
 
 EXC_PERIODS = [[30, "Last 30 days"], [90, "Last 90 days"], [180, "Last 180 days"], [365, "Last year"], [0, "All time"]]
-_REMEDIATED_AT = [("Triage", "Triage"), ("Vetting", "Vetting"), ("Panel", "Panel"), ("Executive", "Executives")]
-_REJECTED_AT = {"panel": "panel review", "exec": "executive review", "pilot": "pilot review"}
+_REMEDIATED_AT = [("Triage", "Triage"), ("Vetting", "Vetting"), ("Panel", "Panel"), ("AI Governance Team", "AI Governance Team"), ("Executive", "AI Governance Team")]
+_REJECTED_AT = {"panel": "panel review", "exec": "AI Governance Team review", "pilot": "pilot review"}
 
 
 def _late(c: dict, now: int) -> bool:

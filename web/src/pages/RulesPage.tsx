@@ -437,7 +437,7 @@ function ReadinessTab(p: TabProps) {
 function DeadlinesTab(p: TabProps) {
   const { draft, L, put } = p;
   const tiers: string[] = L.tiers;
-  const rows: [string, string][] = [['deadlines.vetting', 'Vetting'], ['deadlines.panel', 'Panel review'], ['deadlines.consult', 'Expert response'], ['deadlines.exec', 'Executive decision'],
+  const rows: [string, string][] = [['deadlines.vetting', 'Vetting'], ['deadlines.panel', 'Panel review'], ['deadlines.consult', 'Expert response'], ['deadlines.exec', 'AI Governance Team decision'],
     ['pilotDays', 'Default pilot length'], ['reviewCadenceDays', 'Default production review cycle'], ['reviewMaxDays', 'Max production review cycle']];
   const get_ = (path: string) => path.split('.').reduce((a: Dict, x) => a[x], draft);
   const setPath = (path: string, t: string, v: unknown) => {
@@ -451,7 +451,7 @@ function DeadlinesTab(p: TabProps) {
     </table></div></div>
     <div className="card"><h2>Review quorums</h2><div className="stack" style={{ gap: 12 }}>
       <div className="row">Panel reviewers who must hold the same firm decision. The lead is one of the panel's reviewers but need not be among them; the lead can still break a deadlock or waive the quorum without voting: {tiers.slice(1).map(t => <Fragment key={t}>{' ' + L.tierLabels[t]}{t === 'moderate' ? ' and Low' : ''} <Num label={'quorum.' + t} value={draft.quorum[t]} onChange={v => put('quorum', { ...draft.quorum, [t]: v })} /></Fragment>)}</div>
-      <div className="row">Executives who must hold the same firm decision for the executives to decide: <Num label="execQuorum" value={draft.execQuorum} onChange={v => put('execQuorum', v)} /></div>
+      <div className="row">AI Governance Team members who must hold the same firm decision for the team to decide: <Num label="execQuorum" value={draft.execQuorum} onChange={v => put('execQuorum', v)} /></div>
     </div></div>
   </>);
 }

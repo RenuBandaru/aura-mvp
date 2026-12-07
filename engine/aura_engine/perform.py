@@ -555,7 +555,7 @@ class _Run:
         """Carry out a panel decision. The reviewers' votes are archived first so Review history keeps every round. JavaScript ``panelEnd``."""
         c, inp, now = self.c, self.inp, self.now
         if kind == "approve" and c.get("tier") == "critical":
-            kind = "recommend"  # on a Critical case the panel recommends and the executives decide
+            kind = "recommend"  # on a Critical case the panel recommends and the AI Governance Team decide
         self.need_in(kind, how)
         tx = self.how_txt(how)
         is_esc = kind == "escalate"
@@ -588,7 +588,7 @@ class _Run:
             self.close("panel", rat, "Panel decision: rejected" + (" (quorum waived)" if how == "quorum" else ""), tx)
 
     def panel_to_execs(self, is_esc: bool, how: str) -> None:
-        """The panel recommends approval (Critical cases) or escalates; the executives get a briefing pack. Part of JavaScript ``panelEnd``."""
+        """The panel recommends approval (Critical cases) or escalates; the AI Governance Team get a briefing pack. Part of JavaScript ``panelEnd``."""
         c, R, inp, now = self.c, self.R, self.inp, self.now
         rat = self.rat
         ovr = [] if is_esc else self.collect_overrides()
@@ -630,13 +630,13 @@ class _Run:
             + (". Budget scrutiny applies: per-user cost is above $" + js_str(bf["limit"]) + " a month" if bf else "") + ".",
             "Minimum tier rules applied: " + ("; ".join(raised) or "none") + ".",
             "Expert responses: " + (experts or "none requested") + ".",
-            ("Panel escalation: the panel asks the executives to decide. " + js_str(rat2)) if is_esc else "Panel recommendation: approve for pilot. " + rat,
+            ("Panel escalation: the panel asks the AI Governance Team to decide. " + js_str(rat2)) if is_esc else "Panel recommendation: approve for pilot. " + rat,
         ]
         c["briefing"] = {"at": now, "data": bdata, "lines": lines}
-        self.log("Panel decision: escalated to the executives" if is_esc else "Panel decision: recommends approval", js_str(rat2) + self.ov_note(ovr) + self.how_txt(how),
+        self.log("Panel decision: escalated to the AI Governance Team" if is_esc else "Panel decision: recommends approval", js_str(rat2) + self.ov_note(ovr) + self.how_txt(how),
                  to="exec", due=due_for("exec", c.get("tier"), now, R), tag="recommend")
         c["readyBy"] = None
-        self.mail([p["id"] for p in with_role("exec")], "Executive decision needed: " + js_str(c.get("title", UNDEF)),
+        self.mail([p["id"] for p in with_role("exec")], "AI Governance Team decision needed: " + js_str(c.get("title", UNDEF)),
                   "A briefing pack is attached to the case. Decision due " + date_string(c["dueAt"]) + ".", "task")
 
     def exec_end(self, kind, how: str) -> None:
@@ -657,19 +657,19 @@ class _Run:
         if kind == "approve":
             self.start_pilot(js_str(inp.get("scope", UNDEF)).strip(), to_num(inp.get("days", UNDEF)))
             at = self.record_acceptance(c["pilot"]["scope"])
-            self.log("Executive decision: approved for pilot", rat + at + self.ov_note(ov) + tx, to="pilot", due=c["pilot"]["reviewDueAt"], tag="approve")
-            self.approval_notice("approved for pilot by the executives", rat, ov)
+            self.log("AI Governance Team decision: approved for pilot", rat + at + self.ov_note(ov) + tx, to="pilot", due=c["pilot"]["reviewDueAt"], tag="approve")
+            self.approval_notice("approved for pilot by the AI Governance Team", rat, ov)
         elif kind == "waive":
             c["pilot"] = {"waived": True, "waiverReason": js_str(inp.get("waiver", UNDEF)).strip()}
             at = self.record_acceptance("Production")
             self.to_production("Pilot waived")
-            self.log("Executive decision: approved, pilot waived", rat + " Waiver: " + c["pilot"]["waiverReason"] + at + self.ov_note(ov) + tx,
+            self.log("AI Governance Team decision: approved, pilot waived", rat + " Waiver: " + c["pilot"]["waiverReason"] + at + self.ov_note(ov) + tx,
                      to="production", due=c["production"]["nextReviewAt"], tag="waive")
-            self.approval_notice("approved by the executives with the pilot waived", rat, ov)
+            self.approval_notice("approved by the AI Governance Team with the pilot waived", rat, ov)
         elif kind == "remediate":
-            self.bounce("exec", rat, "Executive decision: remediate" + (" (deadlock broken)" if how == "deadlock" else ""), tx)
+            self.bounce("exec", rat, "AI Governance Team decision: remediate" + (" (deadlock broken)" if how == "deadlock" else ""), tx)
         else:
-            self.close("exec", rat, "Executive decision: rejected", tx)
+            self.close("exec", rat, "AI Governance Team decision: rejected", tx)
 
     # ------------------------------------------------------------------
     # The actions
@@ -1094,8 +1094,8 @@ class _Run:
         if text:
             c["panelNotes"].append({"by": self.actor["id"], "at": now, "lean": dec, "firm": firm, "text": text})
         what = ("abstained" if dec == "abstain" else "awaiting input" if dec == "await"
-                else ("firm " if firm else "leaning ") + dec_label(dec, c.get("tier"), c["stage"]).lower())
-        self.log(("Executive note: " if is_exec else "Panel note: ") + what, text)
+                else ("firm " if firm else "leaning ") + _lower_first(dec_label(dec, c.get("tier"), c["stage"])))
+        self.log(("AI Governance Team note: " if is_exec else "Panel note: ") + what, text)
         r1 = rev_ready(c, R)
         if r1 and r1["ok"]:
             c["readyBy"] = c["readyBy"] if was_ok and truthy(c.get("readyBy")) else {"by": self.actor["id"], "at": now, "declined": False}
@@ -1292,3 +1292,8 @@ class _Run:
                     self.mail([pid], "The input you waited for is in on " + c["id"],
                               'Everything you asked to wait for on "' + js_str(c.get("title", UNDEF)) + '" has come in. Please look at the case again and record your decision.', "task",
                               {"banner": ["ask", "The input you asked for has arrived", "Please look again and record your decision."], "button": "Open the case and decide", "only": 1})
+
+
+def _lower_first(label: str) -> str:
+    """A decision label in lower case for a log line, keeping the name "AI Governance Team" as written."""
+    return label.lower().replace("ai governance team", "AI Governance Team")

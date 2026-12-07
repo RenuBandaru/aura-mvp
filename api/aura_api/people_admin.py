@@ -36,7 +36,7 @@ MAX_ERRORS = 15
 ROLE_WORDS = {
     "submitter": "submitter", "advisor": "advisor", "adviser": "advisor", "ai advisor": "advisor", "ai adviser": "advisor",
     "lead": "lead", "governance lead": "lead", "panel": "panel", "panel reviewer": "panel", "reviewer": "panel",
-    "sme": "sme", "expert": "sme", "stakeholder": "stakeholder", "exec": "exec", "executive": "exec",
+    "sme": "sme", "expert": "sme", "stakeholder": "stakeholder", "exec": "exec", "executive": "exec", "ai governance team": "exec", "ai governance team member": "exec",
     "auditor": "auditor", "admin": "admin",
 }
 # Column headings accepted in the people CSV, mapped to fields.

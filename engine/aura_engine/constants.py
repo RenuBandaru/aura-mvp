@@ -26,11 +26,11 @@ TIER_LABEL = {"low": "Low", "moderate": "Moderate", "high": "High", "critical": 
 STAGES = ["suggestion", "use_case", "vetting", "panel", "exec", "pilot", "production", "closed"]
 STAGE_LABEL = {
     "suggestion": "Suggestion", "use_case": "Use case", "vetting": "Vetting", "panel": "Panel review",
-    "exec": "Executive review", "pilot": "Pilot", "production": "Production", "closed": "Closed",
+    "exec": "AI Governance Team review", "pilot": "Pilot", "production": "Production", "closed": "Closed",
 }
 ROLE_LABEL = {
     "submitter": "Submitter", "advisor": "Adoption advisor", "lead": "Governance lead", "panel": "Panel reviewer",
-    "sme": "Subject matter expert", "stakeholder": "Process stakeholder", "exec": "Executive",
+    "sme": "Subject matter expert", "stakeholder": "Process stakeholder", "exec": "AI Governance Team member",
     "auditor": "Auditor (read-only)", "admin": "Demo admin",
 }
 

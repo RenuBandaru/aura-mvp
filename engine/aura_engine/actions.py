@@ -100,7 +100,7 @@ def actions_for(c: dict, actor: dict, ctx: dict) -> list[dict]:
         o = (dr.get("overrides") or {}).get(t["slug"]) if dr and truthy(dr.get("overrides")) else None
         if o and (truthy(o.get("reason")) or truthy(o.get("on"))) and o.get("sig") == thread_sig(t):
             saved_ov[t["slug"]] = {"on": truthy(o.get("on")), "reason": js_or(o.get("reason"), "")}
-    # Carried forward: risks the panel accepted when recommending stay accepted for the executives if unchanged.
+    # Carried forward: risks the panel accepted when recommending stay accepted for the AI Governance Team if unchanged.
     pd = c.get("panelDecision")
     if stage == "exec" and truthy(pd) and pd.get("decision") == "recommend":
         for t in threads:
@@ -156,7 +156,7 @@ def actions_for(c: dict, actor: dict, ctx: dict) -> list[dict]:
         is_exec = kind in ("exec", "execwaive")
         rec_dec = ({"by": by_id(pd.get("by"))["name"], "at": pd.get("at", UNDEF), "text": pd.get("rationale", UNDEF)}
                    if truthy(pd) and pd.get("decision") in ("recommend", "escalate") else None)
-        label = ("Executive decision notes (for the submitter)" if is_exec else "Panel recommendation notes (for the executives)" if kind == "recommend"
+        label = ("AI Governance Team decision notes (for the submitter)" if is_exec else "Panel recommendation notes (for the AI Governance Team)" if kind == "recommend"
                  else "Panel decision notes (for the submitter)")
         fields.append({"tab": "notes", "name": "rationale", "label": label, "type": "textarea", "required": bool(req), "value": dval("rationale", "")})
         fields.append({"tab": "notes", "name": "panelnotes", "type": "panelnotes", "label": "Reviewers", "rec": rec_dec if is_exec else None,
@@ -339,15 +339,15 @@ def actions_for(c: dict, actor: dict, ctx: dict) -> list[dict]:
             intro = js_str(rdy["firm"]) + " of " + js_str(nq) + " needed reviewers hold this decision firm and nobody disagrees. Check each tab one last time, then confirm. Write the summary for the submitter yourself."
             d = rdy["dec"]
             if d == "approve" and tier == "critical":
-                A("panel_recommend", "Finalize: recommend approval to executives", tone="go", tabs=TAB_APPROVE, canDraft=True, intro=intro, fields=review_fields(True, "recommend"))
+                A("panel_recommend", "Finalize: recommend approval to the AI Governance Team", tone="go", tabs=TAB_APPROVE, canDraft=True, intro=intro, fields=review_fields(True, "recommend"))
             elif d == "approve":
                 A("panel_approve", "Finalize: approve for pilot", tone="go", tabs=TAB_APPROVE, canDraft=True, intro=intro, fields=review_fields(True, "panel"))
             elif d == "waive":
                 A("panel_waive", "Finalize: approve and waive pilot", tone="neutral", tabs=[["pilot", "Pilot waiver"] if t[0] == "pilot" else t for t in TAB_APPROVE],
                   canDraft=True, intro=intro, fields=review_fields(True, "waive"))
             elif d == "escalate":
-                A("panel_escalate", "Finalize: send to executives", tone="escalate", intro=intro + " The executives decide this case, with the full executive quorum. The tier does not change.",
-                  fields=[{"name": "note", "label": "Note for the executives (optional)", "type": "textarea", "required": False}])
+                A("panel_escalate", "Finalize: send to the AI Governance Team", tone="escalate", intro=intro + " The AI Governance Team decides this case, with its full quorum. The tier does not change.",
+                  fields=[{"name": "note", "label": "Note for the AI Governance Team (optional)", "type": "textarea", "required": False}])
             elif d == "remediate":
                 A("panel_remediate", "Finalize: remediate", tone="warn", fields=[{"name": "rationale", "label": "Summary for the submitter", "type": "textarea", "required": True}],
                   intro=intro + " " + back_intro())
@@ -383,11 +383,11 @@ def actions_for(c: dict, actor: dict, ctx: dict) -> list[dict]:
             nq = rev_need(c, R)
             rat = {"name": "rationale", "label": "Summary for the submitter", "type": "textarea", "required": True}
             A("rv_vote", "Change my decision" if truthy(rev_votes(c).get(actor["id"])) else "Record my decision", tone="primary", tabs=TAB_APPROVE,
-              defaultTab="notes", intro="Choose a decision and write your note. You can also change the approval terms on the other tabs. Every executive decides individually. Your decision stays open to change until the executives decide.",
+              defaultTab="notes", intro="Choose a decision and write your note. You can also change the approval terms on the other tabs. Every AI Governance Team member decides individually. Your decision stays open to change until the AI Governance Team decides.",
               fields=vote_fields())
             A("review_draft", "Save changes without deciding", inline=True, tabs=TAB_APPROVE, fields=review_fields(False, "exec"))
             if rdy and rdy["ok"]:
-                intro = js_str(rdy["firm"]) + " of " + js_str(nq) + " needed executives hold this decision firm and nobody disagrees. Check each tab one last time, then confirm. Write the summary for the submitter yourself."
+                intro = js_str(rdy["firm"]) + " of " + js_str(nq) + " needed AI Governance Team members hold this decision firm and nobody disagrees. Check each tab one last time, then confirm. Write the summary for the submitter yourself."
                 d = rdy["dec"]
                 if d == "approve":
                     A("exec_approve", "Finalize: approve for pilot", tone="go", tabs=TAB_APPROVE, canDraft=True, intro=intro, fields=review_fields(True, "exec"))
@@ -404,9 +404,9 @@ def actions_for(c: dict, actor: dict, ctx: dict) -> list[dict]:
                 if lean:
                     intro = 'Everyone left holds "' + opts[0]["l"] + '" and the deadline has passed, but not everyone is firm, so leanings now count as firm. Write the single summary for the submitter in the decision notes.'
                 else:
-                    intro = ("The executives disagree. Read every executive's decision and note in the list on this tab, choose how to resolve it, and write the single summary for the submitter in the decision notes. "
-                             + ("The executives split on the direction, so the case goes back to the submitter for remediation." if opts[0]["v"] == "remediate"
-                                else "The executives only differ on whether to run a pilot, so it goes to pilot."))
+                    intro = ("AI Governance Team members disagree. Read every member's decision and note in the list on this tab, choose how to resolve it, and write the single summary for the submitter in the decision notes. "
+                             + ("The members split on the direction, so the case goes back to the submitter for remediation." if opts[0]["v"] == "remediate"
+                                else "The members only differ on whether to run a pilot, so it goes to pilot."))
                 extra = ([{"name": "waiver", "label": "Reason for waiving the pilot", "type": "textarea", "required": False, "value": dval("waiver", "")}]
                          if any(o["v"] == "waive" for o in opts) else [])
                 extra += [npf] if any(o["v"] == "reject" for o in opts) else []

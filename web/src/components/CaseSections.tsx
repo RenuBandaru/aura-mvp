@@ -284,7 +284,7 @@ export function ControlsEvidence({ d, onAddEvidence, onRemoveEvidence, onRemoveC
         {withheld ? `Credit is withheld on ${withheld} declined control${withheld > 1 ? 's' : ''}, so the remaining risk of ${c.scoring.residual} is higher. ` : ''}
         {unsupN ? `${unsupN} claimed control${unsupN > 1 ? 's have' : ' has'} neither a confirmation nor evidence. They earn credit, but the approver will see them as open items. ` : ''}
         {c.scoring ? '' : 'Confirmation requests can go out before submission. '}
-        A confirmer can respond at any time before approval. If they have not by the time of panel or executive review, it simply shows as pending. A claimed control earns its credit right away.
+        A confirmer can respond at any time before approval. If they have not by the time of panel or AI Governance Team review, it simply shows as pending. A claimed control earns its credit right away.
         A declined confirmation, where the confirmer actively disputes the control, removes the credit. A control with no confirmation and no evidence is flagged to the approver, who can approve anyway with a reason.
         Approval is never held up waiting for a confirmation.</p>
     </div>
@@ -400,7 +400,7 @@ function ReviewStatus({ d }: { d: CaseDetail }) {
     <div className="card"><h2>Where the decision stands</h2>
       <p className="small" style={{ margin: '0 0 8px' }}><span className={'chip ' + rv.status.cls}>{rv.status.chip}</span> {rv.status.text}</p>
       {(rv.blockers?.texts || []).length > 0 && <div className="callout warn" style={{ marginBottom: 8 }}><b>Holding up firm decisions</b><span>{rv.blockers.texts.join(' ')}</span></div>}
-      <div className="tablewrap"><table><thead><tr><th>{X ? 'Executive' : 'Reviewer'}</th><th>Decision</th><th>Note</th></tr></thead><tbody>
+      <div className="tablewrap"><table><thead><tr><th>{X ? 'Member' : 'Reviewer'}</th><th>Decision</th><th>Note</th></tr></thead><tbody>
         {(rv.pool || []).map((pid: string) => {
           const v = rv.votes.find((x: Dict) => x.personId === pid), n = (c.panelNotes || []).find((m: Dict) => m.by === pid);
           return <tr key={pid}><td>{name(pid)}<div className="muted small">{person(pid)?.title}</div></td><td><DecChip v={v} labels={d.decLabels} /></td>
@@ -439,7 +439,7 @@ function Consultation({ d }: { d: CaseDetail }) {
   );
 }
 
-/** The one-page pack the executives decide from. JavaScript briefingHtml. */
+/** The one-page pack the AI Governance Team decide from. JavaScript briefingHtml. */
 export function Briefing({ c }: { c: Dict }) {
   if (!c.briefing) return null;
   const b = c.briefing.data;
@@ -470,7 +470,7 @@ export function Briefing({ c }: { c: Dict }) {
   );
 }
 
-const PANEL_DEC: Record<string, string> = { approve: 'Approved for pilot. ', 'approve-waive': 'Approved, pilot waived. ', recommend: 'Recommended approval to executives. ', escalate: 'Escalated to the executives. ' };
+const PANEL_DEC: Record<string, string> = { approve: 'Approved for pilot. ', 'approve-waive': 'Approved, pilot waived. ', recommend: 'Recommended approval to the AI Governance Team. ', escalate: 'Escalated to the AI Governance Team. ' };
 const EXEC_DEC: Record<string, string> = { approve: 'Approved for pilot', 'approve-waive': 'Approved, pilot waived', remediate: 'Sent back for remediation', reject: 'Rejected' };
 
 /** Owner sign-off, vetting, panel and executive decisions with their explanations. JavaScript decisionsHtml. */
@@ -487,8 +487,8 @@ function Decisions({ d }: { d: CaseDetail }) {
   if (c.vetting) rows.push(['Vetting', c.vetting.by, c.vetting.at, (c.vetting.raisedTo ? 'Raised tier to ' + boot.tierLabels[c.vetting.raisedTo] + '. ' : '') + (c.vetting.note || 'No note.'), c.vetting.rv]);
   if (c.panelDecision) { const p = c.panelDecision; rows.push(['Panel decision', p.by, p.at, (PANEL_DEC[p.decision] || '') + (p.rationale || '')
     + (p.how === 'deadlock' ? ' The reviewers disagreed, and ' + name(p.by) + ' broke the deadlock.' : p.how === 'quorum' ? ' Decided with fewer reviewers than the usual quorum, because the others abstained. The lead waived the quorum.' : '') + ov(p), p.rv]); }
-  if (c.execDecision) { const x = c.execDecision; rows.push(['Executive decision', x.by, x.at, (EXEC_DEC[x.decision] || x.decision) + '. ' + (x.rationale || '')
-    + (x.how === 'deadlock' ? ' A deadlock among the executives was broken by ' + name(x.by) + '.' : '') + ov(x), x.rv]); }
+  if (c.execDecision) { const x = c.execDecision; rows.push(['AI Governance Team decision', x.by, x.at, (EXEC_DEC[x.decision] || x.decision) + '. ' + (x.rationale || '')
+    + (x.how === 'deadlock' ? ' A deadlock in the AI Governance Team was broken by ' + name(x.by) + '.' : '') + ov(x), x.rv]); }
   return (
     <>
       {c.briefing && c.stage !== 'exec' && <Briefing c={c} />}
@@ -507,7 +507,7 @@ function ReviewHistory({ d }: { d: CaseDetail }) {
   return (
     <div className="card"><details open><summary><b>Review history</b> <span className="muted small">{rs.length} round{rs.length > 1 ? 's' : ''}</span></summary>
       {rs.map((r: Dict) => <div key={r.n} className="hround">
-        <h3>Round {r.n}: {r.kind === 'exec' ? 'executives' : 'panel'}, {fdate(r.at)}</h3>
+        <h3>Round {r.n}: {r.kind === 'exec' ? 'AI Governance Team' : 'panel'}, {fdate(r.at)}</h3>
         <p className="small"><b>{r.outcome}{how(r.how)}</b>{r.summary ? ' · ' + r.summary : ''} <span className="muted">({name(r.by)})</span></p>
         {r.votes && <>
           <div className="tablewrap"><table><thead><tr><th>Who</th><th>Decision</th><th>Note</th></tr></thead><tbody>

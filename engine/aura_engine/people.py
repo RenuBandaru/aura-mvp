@@ -46,7 +46,7 @@ def assign_advisor(c: dict, r0, unit_id=None) -> dict:
 
 def role_name(p: dict) -> str:
     """A person's role in lower-case words, for email text. JavaScript ``roleName``."""
-    names = {"lead": "governance lead", "advisor": "adoption advisor", "sme": "expert", "exec": "executive",
+    names = {"lead": "governance lead", "advisor": "adoption advisor", "sme": "expert", "exec": "AI Governance Team member",
              "auditor": "auditor", "submitter": "submitter", "stakeholder": "stakeholder"}
     return js_or(names.get(p.get("role")), p.get("role"))
 
@@ -104,7 +104,7 @@ def training_msg(blocks: list[dict]) -> str:
 # process stakeholder). Experts are a third group that does neither.
 
 _VERB = {"confirm": "confirm a control", "stakeholder": "be a process stakeholder", "expert": "be consulted as an expert",
-         "panel": "review as a panel member", "exec": "review as an executive"}
+         "panel": "review as a panel member", "exec": "review as an AI Governance Team member"}
 
 
 def duty_block(c: dict, pid, kind: str) -> str:

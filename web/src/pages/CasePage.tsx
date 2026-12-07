@@ -19,8 +19,8 @@ import { MatchCard, matchTerms } from '../components/MatchCard';
 
 const IP_TEXT = 'All AI models, datasets and outputs this use case produces are to be treated as corporate intellectual property, as the AI governance policy requires.';
 const STEPS = ['suggestion', 'use_case', 'vetting', 'panel', 'exec', 'pilot', 'production'];
-const RET_FROM: Record<string, string> = { triage: 'triage', vetting: 'vetting', panel: 'the panel', exec: 'executives', monitoring: 'monitoring' };
-const CLOSED_FROM: Record<string, string> = { panel: 'panel', exec: 'executive', pilot: 'pilot review' };
+const RET_FROM: Record<string, string> = { triage: 'triage', vetting: 'vetting', panel: 'the panel', exec: 'the AI Governance Team', monitoring: 'monitoring' };
+const CLOSED_FROM: Record<string, string> = { panel: 'panel', exec: 'AI Governance Team', pilot: 'pilot review' };
 const FORM_ACTIONS = new Set(['submit', 'save_draft', 'signoff_accept']);
 
 export function CasePage({ id }: { id: string }) {
@@ -173,7 +173,7 @@ export function CasePage({ id }: { id: string }) {
           {stops.map((r: Dict) => <div key={r.m.id || r.m.name} className="callout bad"><b>{ALERT} Stop limit passed: {r.m.name}</b>
             <span>Latest result: <b>{r.value}</b> (recorded {fdateShort(r.at)}). Stop limit: <b>{r.m.stop}</b>. {r.m.dir === 'lower' ? 'Lower is better, so the result is above the limit.' : 'Higher is better, so the result is below the limit.'}</span>
             <span>The governance lead has been alerted. Nothing was stopped or sent back automatically: the lead decides whether to rework, reassess or reject.</span></div>)}
-          {d.row.acceptanceExpired && <div className="callout warn"><b>{ALERT} Acceptance expired</b><span>The approval was valid until {fdateY(c.acceptance?.validUntil)}. It is in the governance lead's queue to be renewed or reassessed. For a critical case the lead can take the decision to the executives.</span></div>}
+          {d.row.acceptanceExpired && <div className="callout warn"><b>{ALERT} Acceptance expired</b><span>The approval was valid until {fdateY(c.acceptance?.validUntil)}. It is in the governance lead's queue to be renewed or reassessed. For a critical case the lead can take the decision to the AI Governance Team.</span></div>}
           <div>
             <div className="tabs" role="tablist" aria-label="Use case sections">{tabs.map(([k, l]) => <button key={k} role="tab" aria-selected={k === cur} onClick={() => setTab(k)}>{l}</button>)}</div>
             <div className="stack">{tabs.find(t => t[0] === cur)?.[2]}</div>
@@ -230,7 +230,7 @@ export function CasePage({ id }: { id: string }) {
   );
 }
 
-/** Stage chevrons. Executive review shows only for Critical cases; a closed case ends in a red stage. JavaScript stepper. */
+/** Stage chevrons. AI Governance Team review shows only for Critical cases; a closed case ends in a red stage. JavaScript stepper. */
 function Stepper({ c }: { c: Dict }) {
   const { boot } = useApp();
   const showExec = c.tier === 'critical' || c.execDecision || c.stage === 'exec';
@@ -274,7 +274,7 @@ function WaitingOn({ d }: { d: CaseDetail }) {
     : <>Still being drafted. Waiting for <b>{sub}</b> to complete the details and submit for triage.</>;
   else if (c.stage === 'vetting') t = <>Waiting for the governance lead (<b>{lead}</b>) to vet this case.</>;
   else if (c.stage === 'panel') t = 'Waiting for the standing panel to review it.';
-  else if (c.stage === 'exec') t = 'Waiting for the executives to decide.';
+  else if (c.stage === 'exec') t = 'Waiting for the AI Governance Team to decide.';
   else if (c.stage === 'pilot' || c.stage === 'production') t = <>Nothing is due from {me.name}. The governance lead (<b>{lead}</b>) handles reviews and measurements for this stage.</>;
   else if (c.stage === 'closed') t = c.closed?.notPermitted ? 'This case is closed and marked not permitted. It cannot return to the suggestion box unless the governance lead removes the mark.'
     : <>This case is closed. <b>{sub}</b>, the owner, the governance lead or an advisor can return it to the suggestion box.</>;

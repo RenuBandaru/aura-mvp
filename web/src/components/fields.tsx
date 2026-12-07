@@ -143,7 +143,7 @@ export const KpiCompact = ({ ms }: { ms?: Dict[] }) => ms && ms.length ? <table 
 const RISK_KIND: Record<string, string> = { declined: 'Control declined', unsupported: 'Control unsupported', missing: 'Not claimed', concern: 'Concern', condition: 'Condition' };
 
 const DEC_WORDS: Record<string, string> = { approve: 'Approve for pilot', waive: 'Approve and waive pilot', remediate: 'Remediate', reject: 'Reject',
-  escalate: 'Send to executives', abstain: 'Abstain', await: 'Awaiting input' };
+  escalate: 'Send to the AI Governance Team', abstain: 'Abstain', await: 'Awaiting input' };
 const DEC_CLS: Record<string, string> = { approve: 'ok', waive: 'ok', escalate: 'ok', reject: 'bad', remediate: 'warn', await: 'warn', abstain: '' };
 const FIRMABLE = ['approve', 'waive', 'remediate', 'reject', 'escalate'];
 
@@ -158,7 +158,7 @@ export function ReviewerNotes({ f, othersOnly, labels }: { f: Field; othersOnly?
     <div className="field wide">{othersOnly && <span className="lab">Other reviewers</span>}
       {f.rec && <div className="pnote"><div><b>Panel recommendation</b> <span className="muted small">{f.rec.by} · {fdate(f.rec.at)}</span> <span className="chip ok">Approve for pilot</span></div><div><i>{f.rec.text}</i></div></div>}
       {othersOnly && !said.length ? <p className="muted">No one else has voted yet.</p> : <>
-        <p className="small muted" style={{ margin: '0 0 4px' }}>{othersOnly ? 'What the others have decided and written so far. ' : "Every reviewer's decision and note. "}Other reviewers, the governance lead, executives and the auditor can see these on the case. The submitter, owner and advisor see only the panel's summary and conditions.{othersOnly ? '' : ' The decision notes, conditions and KPIs entered here are recorded on the use case when it is decided.'}</p>
+        <p className="small muted" style={{ margin: '0 0 4px' }}>{othersOnly ? 'What the others have decided and written so far. ' : "Every reviewer's decision and note. "}Other reviewers, the governance lead, the AI Governance Team and the auditor can see these on the case. The submitter, owner and advisor see only the panel's summary and conditions.{othersOnly ? '' : ' The decision notes, conditions and KPIs entered here are recorded on the use case when it is decided.'}</p>
         <div className="pnotes">{rows.map((n: Dict, i: number) => <div key={i} className="pnote"><div><b>{n.by}</b>{n.me ? ' (you)' : ''} <span className="muted small">{n.role}{n.at ? ' · ' + fdate(n.at) : ''}</span> {chip(n)}</div>
           {n.text && <div style={{ whiteSpace: 'pre-wrap' }}>{n.text}</div>}</div>)}</div>
       </>}
