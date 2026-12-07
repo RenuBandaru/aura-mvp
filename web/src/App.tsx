@@ -16,7 +16,7 @@ import { AuditPage } from './pages/AuditPage';
 import { TrainingPage } from './pages/TrainingPage';
 import { DashboardPage } from './pages/DashboardPage';
 import { RulesPage } from './pages/RulesPage';
-import { PeoplePage } from './pages/PeoplePage';
+import { OrgPage } from './pages/OrgPage';
 
 const START_AS = 'p_dana';
 const remembered = () => { try { return localStorage.getItem('aura.as') || START_AS; } catch { return START_AS; } };
@@ -127,7 +127,7 @@ export function App() {
           {state.me.role !== 'admin' && navItem('training', 'Training', trainingDue)}
           {navItem('outbox', 'Outbox')}
           {navItem('audit', 'Audit log')}
-          {state.me.role === 'admin' && <><div className="sep">Demo admin</div>{navItem('rules', 'Rules')}{navItem('people', 'People')}{navItem('data', 'Data and demo')}</>}
+          {state.me.role === 'admin' && <><div className="sep">Demo admin</div>{navItem('rules', 'Rules')}{navItem('people', 'Organization')}{navItem('data', 'Data and demo')}</>}
         </nav>
         <main className="main">{page(shown)}</main>
       </div>
@@ -147,7 +147,7 @@ function page(r: Route) {
     case 'training': return <TrainingPage />;
     case 'dash': return <DashboardPage />;
     case 'rules': return <RulesPage />;
-    case 'people': return <PeoplePage />;
+    case 'people': return <OrgPage />;
     case 'data': return <DataPage />;
     default: return <QueuePage />;
   }

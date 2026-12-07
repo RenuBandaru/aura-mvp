@@ -28,7 +28,7 @@ interface Check { errors: string[]; warnings: string[]; changes: string[]; nextV
 
 const TABS: [string, string][] = [
   ['rules', 'Rules'], ['questions', 'Questions'], ['controls', 'Controls'], ['scoring', 'Scoring'], ['whatif', 'What-if'],
-  ['units', 'Business units'], ['consults', 'Consult areas'], ['training', 'Training'], ['readiness', 'Data readiness'],
+  ['consults', 'Consult areas'], ['training', 'Training'], ['readiness', 'Data readiness'],
   ['deadlines', 'Deadlines and quorums'], ['dashboard', 'Dashboard'], ['versions', 'Versions'], ['advanced', 'Advanced'],
 ];
 
@@ -169,7 +169,6 @@ export function RulesPage() {
         {tab === 'controls' && <ControlsTab {...props} />}
         {tab === 'scoring' && <ScoringTab {...props} />}
         {tab === 'whatif' && <WhatIfTab draft={draft} L={L} />}
-        {tab === 'units' && <UnitsTab {...props} />}
         {tab === 'consults' && <ConsultsTab {...props} />}
         {tab === 'training' && <TrainingTab {...props} />}
         {tab === 'readiness' && <ReadinessTab {...props} />}
@@ -363,28 +362,6 @@ function WhatIfTab({ draft, L }: { draft: Dict; L: Dict }) {
   );
 }
 
-function UnitsTab(p: TabProps) {
-  const { draft, info, L } = p;
-  const lead = L.advisors.find((a: Dict) => a.lead)?.id || '';
-  return (
-    <div className="card"><div className="row" style={{ justifyContent: 'space-between' }}><h2>Business units and advisors</h2>
-      <button className="btn sm" onClick={() => p.put('units', [...draft.units, { id: 'u_' + Date.now().toString(36), label: 'New business unit', advisorId: lead }])}>Add business unit</button></div>
-      <p className="muted small" style={{ margin: '6px 0 8px' }}>Every user belongs to one business unit, and every unit has an adoption advisor. A new unit starts with the governance lead. New ideas alert the advisor of the unit chosen on the suggestion.</p>
-      <div className="tablewrap"><table className="rtab">
-        <thead><tr><th>Business unit</th><th>Adoption advisor</th><th>People</th><th></th></tr></thead>
-        <tbody>{draft.units.map((u: Dict, i: number) => {
-          const n = info.units[u.id]?.people ?? 0, c = info.units[u.id]?.cases ?? 0;
-          return <tr key={u.id}>
-            <td><input type="text" aria-label="Business unit name" value={u.label} onChange={e => p.patchAt('units', i, { label: e.target.value })} /></td>
-            <td><select aria-label={'Advisor for ' + u.label} value={u.advisorId} onChange={e => p.patchAt('units', i, { advisorId: e.target.value })}>
-              {L.advisors.map((a: Dict) => <option key={a.id} value={a.id}>{a.name}{a.lead ? ' (governance lead)' : ''}</option>)}</select></td>
-            <td className="small">{n} {n === 1 ? 'person' : 'people'}, {cases(c)}</td>
-            <td>{n || c ? <span className="muted small">In use</span> : <button className="btn sm stop" onClick={() => p.removeAt('units', i)}>Remove</button>}</td></tr>;
-        })}</tbody></table></div>
-    </div>
-  );
-}
-
 function ConsultsTab(p: TabProps) {
   const { draft, info, L } = p;
   const areas: Dict[] = draft.consultAreas || [];
@@ -396,8 +373,7 @@ function ConsultsTab(p: TabProps) {
         <div key={a.id || ai} className="tcard">
           <div className="formgrid">
             <div className="field"><label htmlFor={'ca_l_' + ai}>Area</label><input id={'ca_l_' + ai} type="text" value={a.label} onChange={e => setArea(ai, { label: e.target.value })} /></div>
-            <div className="field"><label htmlFor={'ca_p_' + ai}>Expert asked</label><select id={'ca_p_' + ai} value={a.personId} onChange={e => setArea(ai, { personId: e.target.value })}>
-              {L.experts.map((x: Dict) => <option key={x.id} value={x.id}>{x.name}, {x.title}</option>)}</select></div>
+            <div className="field"><label>Expert asked</label><span className="small">{L.expertNames?.[a.id] || <span className="muted">Not chosen yet.</span>} <span className="muted">Chosen on the Organization page.</span></span></div>
             <div className="field wide"><label htmlFor={'ca_q_' + ai}>Default question</label><textarea id={'ca_q_' + ai} value={a.question || ''} onChange={e => setArea(ai, { question: e.target.value })} /></div>
           </div>
           <div className="row" style={{ gap: 40 }}>

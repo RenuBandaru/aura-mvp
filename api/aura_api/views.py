@@ -32,7 +32,7 @@ DAY = constants.DAY
 
 def person_view(p: dict) -> dict:
     return {"id": p["id"], "name": p["name"], "role": p["role"], "roleLabel": constants.ROLE_LABEL.get(p["role"], p["role"]),
-            "title": p.get("title", ""), "unit": p.get("unit")}
+            "title": p.get("title", ""), "unit": p.get("unit"), "email": p.get("email", "")}
 
 
 def mask_log(entry: dict, viewer: dict) -> dict:

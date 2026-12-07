@@ -5,7 +5,7 @@ import { useEffect, useState } from 'react';
 import { get, post } from '../api';
 import { go, useApp } from '../state';
 import type { CaseDetail, Dict } from '../types';
-import { PageHead } from '../components/bits';
+import { AdvisorNote, PageHead } from '../components/bits';
 import { MatchCard, matchTerms } from '../components/MatchCard';
 
 export function NewSuggestionPage() {
@@ -45,10 +45,10 @@ export function NewSuggestionPage() {
             {similar.map((m, i) => <MatchCard key={i} m={m} />)}</div>
           : <p className="small muted">Nothing similar found in the catalog or the current use cases.</p>)}</div>
         <div className="field"><label htmlFor="n_idea">What is the idea?</label><textarea id="n_idea" placeholder="Describe the problem and how AI might help." value={idea} onChange={e => setIdea(e.target.value)} /></div>
-        <div className="field"><label htmlFor="n_unit">Business unit</label>
+        <div className="field"><label htmlFor="n_unit">Business unit and department</label>
           <select id="n_unit" value={unitId} onChange={e => setUnitId(e.target.value)}>
-            {(boot.rules.units || []).map((u: Dict) => <option key={u.id} value={u.id}>{u.label}</option>)}
-          </select><span className="small muted">Your adoption advisor for this unit is alerted to new ideas. Change it if the idea belongs to another unit.</span></div>
+            {(boot.rules.units || []).filter((u: Dict) => u.enabled !== false || u.id === unitId).map((u: Dict) => <option key={u.id} value={u.id}>{u.label}</option>)}
+          </select><AdvisorNote unitId={unitId} /><span className="small muted">Your advisor is alerted to new ideas. Change the business unit if the idea belongs to another one.</span></div>
         <div className="row"><button className="btn primary" disabled={busy} onClick={() => title.trim() && idea.trim() ? submit() : toast('Add a title and a short description.', true)}>Log suggestion</button>
           <button className="btn ghost" onClick={() => go('queue')}>Cancel</button></div>
         <p className="small muted">Submitting as {me.name}.</p>

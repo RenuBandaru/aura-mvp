@@ -3,7 +3,7 @@
 
 import { useState } from 'react';
 import { get, post } from '../api';
-import { useApp, go } from '../state';
+import { useApp } from '../state';
 import { PageHead, useLoad } from '../components/bits';
 
 interface Row { id: string; name: string; email: string; role: string; roleLabel: string; unit: string; unitLabel: string;
@@ -33,9 +33,6 @@ export function PeoplePage() {
         <button className="btn accent" onClick={() => setEdit({ name: '', email: '', role: 'submitter', unit: '', title: '' })}>Add person</button>
       </PageHead>
       <div className="stack">
-        {data.ruleGaps.length > 0 && <div className="callout warn"><b>The rules need updating for these people</b>
-          <ul style={{ margin: '4px 0 0 18px' }}>{data.ruleGaps.map(g => <li key={g}>{g}</li>)}</ul>
-          <div><button className="btn" onClick={() => go('rules')}>Open Rules</button></div></div>}
         <div className="row"><div className="field" style={{ flex: '1 1 260px', marginBottom: 0 }}>
           <label htmlFor="people_q">Search</label>
           <input id="people_q" type="text" value={q} onChange={e => setQ(e.target.value)} placeholder="Name, email, role, unit or area" /></div>

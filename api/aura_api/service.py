@@ -387,7 +387,9 @@ def rules_page(store: Store, pid: str) -> dict:
     for c in store.cases:
         n = (c.get("scoring") or {}).get("rv")
         scored[n] = scored.get(n, 0) + 1
-    return {"rules": org.strip_org(store.saved_rules), "version": store.rules_version(), "defaults": org.strip_org(E.default_rules()), "labels": rules_admin.labels(),
+    names = {p["id"]: p["name"] for p in store.people}
+    labels = {**rules_admin.labels(), "expertNames": {x["areaId"]: names.get(x["personId"], "") for x in store.org.get("experts") or []}}
+    return {"rules": org.strip_org(store.saved_rules), "version": store.rules_version(), "defaults": org.strip_org(E.default_rules()), "labels": labels,
             "versions": [{"n": v["n"], "at": v["at"], "by": v["by"], "byName": constants.by_id(v["by"])["name"], "reason": v["reason"],
                           "summary": v.get("summary") or [], "casesScored": scored.get(v["n"], 0)} for v in versions]}
 

@@ -7,7 +7,7 @@ import { useEffect, useRef, useState } from 'react';
 import { post } from '../api';
 import { useApp } from '../state';
 import type { CaseDetail, Dict } from '../types';
-import { ALERT, InfoTip } from './bits';
+import { ALERT, AdvisorNote, InfoTip } from './bits';
 import { MeasuresEditor, toRows } from './MeasuresEditor';
 import { fdate, money } from '../format';
 
@@ -88,6 +88,14 @@ export function FormEditor({ d, form, setForm, onPreview, unitId, accepting, ret
   const needs: Dict = preview?.controlNeeds || {};
   const gaps = preview?.submitGaps;
   const owners = boot.people.filter(p => OWNER_ROLES.includes(p.role));
+  // The business unit and department rows from the organization; a row that was turned off stays listed only where it is already chosen.
+  const curUnit = form.unitId || unitId || '';
+  const allRows: Dict[] = R.units || [];
+  const rowsFor = (keep?: string) => allRows.filter(u => u.enabled !== false || u.id === keep);
+  const rowLabels = allRows.map(u => u.label);
+  const budgetValue = form.budgetSource || allRows.find(u => u.id === (unitId || curUnit))?.label || '';
+  // The budget holder starts as the suggestion's business unit; after that it is the submitter's choice.
+  useEffect(() => { if (!form.budgetSource && budgetValue) set('budgetSource', budgetValue); }, [form.budgetSource, budgetValue]); // eslint-disable-line react-hooks/exhaustive-deps
   const confirmers = (d.confirmers || []).map(id => boot.people.find(p => p.id === id)).filter(Boolean) as typeof boot.people;
   const canSave = d.actions.some(a => a.id === 'save_draft');
   const controls = (R.controls || []).filter((k: Dict) => k.enabled !== false && (needs[k.id] || form.controls.includes(k.id)))
@@ -124,15 +132,21 @@ export function FormEditor({ d, form, setForm, onPreview, unitId, accepting, ret
         <button type="button" className="btn ghost sm" aria-pressed={all} onClick={() => setSec(all ? 'about' : 'all')}>{all ? 'Show one section at a time' : 'Show all on one page'}</button></div>
 
       {show('about') && <div className="fallsec"><div className="formgrid">
+        <div className="field"><label htmlFor="uf_unitId">Business unit and department</label>
+          <select id="uf_unitId" value={curUnit} onChange={e => set('unitId', e.target.value)}>
+            {rowsFor(curUnit).map((u: Dict) => <option key={u.id} value={u.id}>{u.label}</option>)}</select>
+          <AdvisorNote unitId={curUnit} /><Help t="Decides your adoption advisor. Changing it sends the case to that advisor." /></div>
+        <div className="field"><label htmlFor="uf_process">Affected process or department</label>
+          <select id="uf_process" value={form.process ?? ''} onChange={e => set('process', e.target.value)}>
+            <option value="">Choose...</option>
+            {form.process && !rowLabels.includes(form.process) && <option value={form.process}>{form.process}</option>}
+            {rowsFor().map((u: Dict) => <option key={u.id} value={u.label}>{u.label}</option>)}</select>
+          <Help t="The business unit or department whose work this changes, if it is not the one above." /></div>
         {T('problem', 'Problem to solve', true, true)}
         {T('solution', 'Proposed solution: what will be built or bought, how it works, what data it uses, who uses it and what it can do on its own', true, true)}
         {T('businessCase', 'Business case', true)}{T('successMetric', 'Success metric, in words', true)}
         {T('dataRequired', 'Data required', false, true)}
         {S('ucType', 'Type of AI use case', R.ucTypes || [], true, 'This decides which questions you see.')}
-        {T('process', 'Affected process or department')}
-        <div className="field"><label htmlFor="uf_unitId">Business unit</label>
-          <select id="uf_unitId" value={form.unitId || unitId || ''} onChange={e => set('unitId', e.target.value)}>
-            {(R.units || []).map((u: Dict) => <option key={u.id} value={u.id}>{u.label}</option>)}</select><Help t="Decides your adoption advisor." /></div>
         <div className={'field' + (need('ownerId') || need('owner') ? ' need' : '')}><label htmlFor="uf_ownerId">Owner (accountable, usually holds the budget)</label>
           <select id="uf_ownerId" value={ownerId} disabled={accepting} onChange={e => set('ownerId', e.target.value)}>
             {owners.map(p => <option key={p.id} value={p.id}>{p.name}, {p.title}</option>)}</select><Help t={ownerHint} /></div>
@@ -151,7 +165,11 @@ export function FormEditor({ d, form, setForm, onPreview, unitId, accepting, ret
           <select id="uf_ongoingBasis" value={form.ongoingBasis || 'total_year'} onChange={e => set('ongoingBasis', e.target.value)}>
             <option value="total_year">A total, per year</option><option value="per_user_month">Per user, per month</option></select>
           <Help t="A high per-user cost gets extra budget scrutiny from reviewers. It never stops the case." /></div>
-        {T('budgetSource', 'Whose budget pays for it?', false, false, 'If the cost comes out of the IT budget, the owner should be IT.')}
+        <div className={'field' + (need('budgetSource') ? ' need' : '')}><label htmlFor="uf_budgetSource">Whose budget pays for it?</label>
+          <select id="uf_budgetSource" value={budgetValue} onChange={e => set('budgetSource', e.target.value)}>
+            {budgetValue && !rowLabels.includes(budgetValue) && <option value={budgetValue}>{budgetValue}</option>}
+            {rowsFor().map((u: Dict) => <option key={u.id} value={u.label}>{u.label}</option>)}</select>
+          <Help t="Starts as the business unit of the suggestion. If the cost comes out of the IT budget, the owner should be IT." /></div>
         <div className={'field wide' + (need('alternatives') ? ' need' : '')}><label htmlFor="uf_alternatives">Alternatives considered, including doing it another way (optional) <button type="button" className="btn sm" style={{ marginLeft: 8 }} onClick={onExisting}>Existing solutions</button></label>
           <textarea id="uf_alternatives" value={form.alternatives ?? ''} onChange={e => set('alternatives', e.target.value)} /></div>
         {T('costOfNothing', 'Cost and/or risk if not approved (optional)', true, true)}

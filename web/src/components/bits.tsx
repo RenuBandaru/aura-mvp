@@ -190,3 +190,13 @@ export function InfoTip({ text, label }: { text?: string; label?: string }) {
     {open && <span className="infopop" role="note">{text}</span>}
   </span>;
 }
+
+/** Who will receive an idea from this business unit or department: the advisor's name and email. */
+export function AdvisorNote({ unitId }: { unitId?: string }) {
+  const { boot } = useApp();
+  const row = (boot.rules.units || []).find((u: { id: string }) => u.id === unitId) as { advisorId?: string } | undefined;
+  const p = boot.people.find(x => x.id === row?.advisorId);
+  if (!unitId) return null;
+  return <span className="advnote small">{p ? <>Your adoption advisor: <b>{p.name}</b>{p.email ? <> &middot; <a href={'mailto:' + p.email}>{p.email}</a></> : null}</>
+    : <>No adoption advisor is set for this one yet, so the governance lead receives it.</>}</span>;
+}

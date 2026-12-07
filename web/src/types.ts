@@ -4,7 +4,7 @@
 
 export type Dict = Record<string, any>;
 
-export interface Person { id: string; name: string; role: string; roleLabel: string; title: string; unit: string }
+export interface Person { id: string; name: string; role: string; roleLabel: string; title: string; unit: string; email?: string }
 
 export interface Bootstrap {
   people: Person[];
@@ -53,6 +53,8 @@ export interface Action {
   tabs?: [string, string][];
   defaultTab?: string;
   confirmLabel?: string;
+  /** The confirmation shown after the action succeeds, when it says more than "Done". */
+  doneText?: string;
   disabled?: boolean;
   why?: string;
   blockedMsg?: string;

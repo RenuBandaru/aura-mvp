@@ -567,3 +567,8 @@ details.msg pre { white-space: pre-wrap; font: inherit; margin: 8px 0 0; }
 .infobtn:hover, .infobtn[aria-expanded=true] { background: #004677; color: #fff; }
 .infopop { position: absolute; z-index: 40; left: 24px; top: -6px; width: 320px; max-width: 70vw; background: #fff; border: 1px solid #b2c7d6; border-left: 4px solid #004677;
   border-radius: 6px; padding: 8px 10px; font-size: 13px; line-height: 1.45; color: #1d2b36; box-shadow: 0 6px 18px rgba(0,0,0,.15); font-weight: 400; font-style: normal; text-align: left; white-space: normal; }
+
+/* Organization page */
+.orgtab tr.orgunit td { background: #eef3f7; font-weight: 600; }
+.orgtab tr.off td { opacity: .55; }
+.orgtab input[type=text] { width: 100%; min-width: 160px; }

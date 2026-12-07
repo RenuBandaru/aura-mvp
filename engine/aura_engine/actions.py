@@ -248,6 +248,11 @@ def actions_for(c: dict, actor: dict, ctx: dict) -> list[dict]:
         name = by_id(c.get("advisorId"))["name"]
         return "Your adoption advisor is " + name + ". They will get your request in their queue and by email."
 
+    def ask_advisor_done() -> str:
+        """The confirmation after sending: who the request went to, with their email when it is known."""
+        p = by_id(c.get("advisorId")) or {}
+        return "Request sent to " + js_or(p.get("name"), "your adoption advisor") + (" (" + p["email"] + ")" if p.get("email") else "") + "."
+
     def advisor_choice() -> list[dict]:
         return [{"name": "advisor", "label": "Adoption advisor", "type": "select", "required": True, "value": js_or(c.get("advisorId"), ""),
                  "options": [{"v": x["id"], "l": x["name"]} for x in PEOPLE if x["role"] in ("advisor", "lead")]}]
@@ -265,7 +270,7 @@ def actions_for(c: dict, actor: dict, ctx: dict) -> list[dict]:
         if mine or adv:
             A("develop", "Develop into a use case", tone="primary", fields=[note_field(False)])
         if mine and not adv:
-            A("ask_advisor", "Ask adoption advisor", fields=ask_advisor_fields, confirmLabel="Send request", intro=ask_advisor_intro())
+            A("ask_advisor", "Ask adoption advisor", fields=ask_advisor_fields, confirmLabel="Send request", intro=ask_advisor_intro(), doneText=ask_advisor_done())
         if adv and help_open:
             A("help_done", "Mark help given", fields=[note_field(False)])
         if role == "lead":
@@ -285,7 +290,7 @@ def actions_for(c: dict, actor: dict, ctx: dict) -> list[dict]:
                 A("withdraw_signoff", "Withdraw sign-off request", fields=[note_field(False)])
         elif mine or adv:
             if mine and not adv:
-                A("ask_advisor", "Ask adoption advisor", fields=ask_advisor_fields, confirmLabel="Send request", intro=ask_advisor_intro())
+                A("ask_advisor", "Ask adoption advisor", fields=ask_advisor_fields, confirmLabel="Send request", intro=ask_advisor_intro(), doneText=ask_advisor_done())
             if adv and help_open:
                 A("help_done", "Mark help given", fields=[note_field(False)])
             if role == "lead":
