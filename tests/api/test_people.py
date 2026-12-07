@@ -169,7 +169,7 @@ def test_import_cases_lists_every_bad_value_and_changes_nothing(api):
     out = api("POST", "/api/admin/cases/import", body={"csv": csv})[1]
     assert out["applied"] is False and out["errors"] == [
         'Row 2: "lots" is not an amount in dollars.',
-        "Row 2: Who it reaches \"Everyone\" is not one of: One team; One site; Whole company; Customers or the public.",
+        "Row 2: Who it reaches \"Everyone\" is not one of: One department; Several departments, or an entire business unit; Whole company; Customers or the public.",
         "Row 2: Demo admin cannot be the owner (Demo admin).",
         "Row 2: Better when must be higher or lower for KPI \"Speed\".",
         'Row 3: KPI "Errors": where lower is better, the stop limit must be above the target.']

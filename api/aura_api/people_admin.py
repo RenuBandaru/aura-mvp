@@ -97,7 +97,7 @@ CASES_TEMPLATE = [
      "Stop limit"],
     ["UC-90", "Example: draft maintenance summaries", "Summarize technician notes into a weekly report for the plant manager.",
      "alex.sample@example.com", "Plant operations and manufacturing", "alex.sample@example.com", "Example sponsor",
-     "Using an AI tool to analyze, write or research", "One site", "Gives advice only",
+     "Using an AI tool to analyze, write or research", "One department", "Gives advice only",
      "Weekly summaries take a supervisor about two hours.", "An approved AI assistant drafts the summary from the notes.",
      "Saves about 100 supervisor hours a year.", "Time to produce the weekly summary.", "Maintenance reporting",
      "Maintenance supervisors", "Technician notes from the maintenance log", "Keep writing them by hand",
@@ -364,6 +364,16 @@ def import_people(store: Store, pid: str, text: str, mode: str = "merge") -> dic
     return {"applied": True, "added": added, "updated": updated, "removed": len(removed), "ruleGaps": rule_gaps(store), "skippedColumns": skipped}
 
 
+def unique_labels(opts: list[dict]) -> list[str]:
+    """Option labels for an error message, listing each id once (old labels accepted on import are left out)."""
+    seen, out = set(), []
+    for o in opts:
+        if o["id"] not in seen:
+            seen.add(o["id"])
+            out.append(o["label"])
+    return out
+
+
 def _pick(text: str, options: list[dict]) -> str | None:
     """An option's id from its id or its label (any case); '' for blank; None when it matches nothing."""
     t = _norm(text).lower()
@@ -391,7 +401,7 @@ def _case_form(store: Store, raw: dict, problems: list[str]) -> dict:
             except ValueError:
                 problems.append("\"" + raw[k] + "\" is not an amount in dollars")
     picks = [("ucType", store.rules.get("ucTypes") or [], "Type of AI use case"),
-             ("scope", constants.SCOPE_OPTS, "Who it reaches"),
+             ("scope", constants.SCOPE_OPTS + [{"id": "team", "label": "One team"}, {"id": "site", "label": "One site"}], "Who it reaches"),
              ("autonomy", constants.AUTONOMY_OPTS, "What it can do on its own"),
              ("ongoingBasis", [{"id": k, "label": v} for k, v in ONGOING_BASIS.items()], "Running cost is")]
     for k, opts, label in picks:
@@ -400,7 +410,7 @@ def _case_form(store: Store, raw: dict, problems: list[str]) -> dict:
             if v:
                 form[k] = v
             else:
-                problems.append(label + " \"" + raw[k] + "\" is not one of: " + "; ".join(o["label"] for o in opts))
+                problems.append(label + " \"" + raw[k] + "\" is not one of: " + "; ".join(unique_labels(opts)))
     if raw.get("owner"):
         o = _find_person(store.people, raw["owner"])
         if not o:

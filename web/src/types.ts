@@ -15,7 +15,7 @@ export interface Bootstrap {
   stages: string[];
   formFields: { k: string; label: string }[];
   toolStatus: Record<string, string>;
-  scopeOpts: { id: string; label: string }[];
+  scopeOpts: { id: string; label: string; help?: string }[];
   autonomyOpts: { id: string; label: string }[];
   ongoingBasis: Record<string, string>;
   ctlStatus: Record<string, string>;

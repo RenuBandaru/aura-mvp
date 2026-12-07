@@ -131,8 +131,12 @@ BIAS_OPTS = [
 YN_OPTS = [{"id": "yes", "label": "Yes"}, {"id": "no", "label": "No"}]
 UNKNOWN_OPT = {"id": "unknown", "label": "Not known"}
 SCOPE_OPTS = [
-    {"id": "team", "label": "One team"}, {"id": "site", "label": "One site"},
-    {"id": "company", "label": "Whole company"}, {"id": "customer", "label": "Customers or the public"},
+    {"id": "team", "label": "One department", "help": "One department within a business unit."},
+    {"id": "site", "label": "Several departments, or an entire business unit",
+     "help": "More than one department, or all of one business unit."},
+    {"id": "company", "label": "Whole company", "help": "The whole company, including every business unit."},
+    {"id": "customer", "label": "Customers or the public",
+     "help": "Customers, installers, the public, or anyone outside the company."},
 ]
 AUTONOMY_OPTS = [
     {"id": "advice", "label": "Gives advice only"}, {"id": "assist", "label": "Assists a person who decides"},

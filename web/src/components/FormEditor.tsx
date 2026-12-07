@@ -164,7 +164,7 @@ export function FormEditor({ d, form, setForm, onPreview, unitId, accepting, ret
         <MeasuresEditor idPrefix="uf_" rows={form.measures} onChange={r => set('measures', r)} minRows={!c.triage && !c.returned && !c.priorAcceptance && !c.acceptance ? 1 : 0} /><Nav k="measures" /></div>}
 
       {show('risk') && <div className="fallsec"><h3 style={{ margin: '0 0 4px' }}>Reach and autonomy</h3>
-        <div className="formgrid">{S('scope', 'Reach', boot.scopeOpts, false, undefined, false)}{S('autonomy', 'How much does it act on its own?', boot.autonomyOpts, false, undefined, false)}</div>
+        <div className="formgrid">{S('scope', 'Reach', boot.scopeOpts, false, (boot.scopeOpts.find((o: Dict) => o.id === form.scope) as Dict | undefined)?.help, false)}{S('autonomy', 'How much does it act on its own?', boot.autonomyOpts, false, undefined, false)}</div>
         <h3 style={{ margin: '14px 0 4px' }}>Risk questions</h3>{(R.questions || []).filter((q: Dict) => q.enabled !== false && shownQ.has(q.id)).map((q: Dict) => {
         const opts = boot.questionOptions[q.id] || [];
         const cur = token(q, form.answers[q.id]);
