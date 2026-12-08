@@ -298,13 +298,13 @@ def test_org_import_matches_by_entra_id_first():
 
 
 def test_case_import_takes_risk_answers_and_claimed_controls(api):
-    csv_text = ("Title,Submitter,Who it reaches,Data leaves the U.S.,On approved tool list,Claimed controls\r\n"
-                "Answered idea,Dana Whitfield,Whole company,Not known,\"Yes, it is listed\",Role-based access; Model documented\r\n")
+    csv_text = ("Title,Submitter,Who it reaches,Data leaves the U.S.,Unencrypted data,On approved tool list,Claimed controls\r\n"
+                "Answered idea,Dana Whitfield,Whole company,Not known,No,\"Yes, it is listed\",Role-based access; Model documented\r\n")
     st, out = api("POST", "/api/admin/cases/import", pid="p_admin", body={"csv": csv_text})
     assert st == 200 and out["applied"], out
     c = api("GET", "/api/cases/" + out["ids"][0], pid="p_admin")[1]
     form = c["case"]["form"] if "case" in c else c["form"]
-    assert form["answers"] == {"q_us": "unknown", "q_listed": "listed"} and form["controls"] == ["c_access", "c_docs"]
+    assert form["answers"] == {"q_us": "unknown", "q_enc": False, "q_listed": "listed"} and form["controls"] == ["c_access", "c_docs"]
     bad = "Title,Data leaves the U.S.\r\nX,Maybe\r\n"
     st, out = api("POST", "/api/admin/cases/import", pid="p_admin", body={"csv": bad, "defaultSubmitter": "p_dana"})
     assert not out["applied"] and "Data leaves the U.S." in out["errors"][0]

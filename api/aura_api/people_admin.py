@@ -412,7 +412,7 @@ def _case_form(store: Store, raw: dict, problems: list[str]) -> dict:
         opts = (q.get("options") or [{"id": "yes", "label": "Yes"}, {"id": "no", "label": "No"}]) + [{"id": "unknown", "label": "Not known"}]
         a = _pick(v, opts)
         if a:
-            answers[q["id"]] = a
+            answers[q["id"]] = {"yes": True, "no": False}.get(a, a) if q["type"] == "yesno" else a  # as the form stores them
         else:
             problems.append(q["short"] + " \"" + v + "\" is not one of: " + "; ".join(o["label"] for o in opts))
     if answers:
