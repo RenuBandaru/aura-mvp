@@ -21,7 +21,7 @@ import math
 
 from .audit import seal_audit
 from .constants import DAY, by_id, with_role
-from .consults import missing_required_consults
+from .consults import missing_required_consults, unassigned_required_consults
 from .controls import loose_threads, parse_measures, thread_sig
 from .errors import EngineError
 from .jsx import UNDEF, clone, date_string, js_json, js_or, js_str, nullish, strip_end, to_num, truthy, unique
@@ -119,6 +119,10 @@ def rev_blockers(c: dict, rules: dict) -> dict:
     if missing:
         texts.append("A required consult has not been requested yet: " + ", ".join(missing) + ". The lead uses Consult experts first.")
     hard = list(texts)
+    unassigned = unassigned_required_consults(c, rules)
+    if unassigned:
+        texts.append("No expert is chosen yet for " + ", ".join(unassigned) + ", so " + ("this required consult does" if len(unassigned) == 1 else "these required consults do")
+                     + " not hold up the decision. The admin chooses experts on the Organization page.")
     if pool_short:
         texts.append("Only " + str(left) + " reviewer" + (" is" if left == 1 else "s are") + " available"
                      + (" (" + str(abst) + " abstained)" if abst else "") + " and this tier needs " + js_str(need) + ".")

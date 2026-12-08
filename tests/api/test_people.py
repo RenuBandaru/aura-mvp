@@ -265,3 +265,20 @@ def test_rules_reset_is_a_new_version(api):
     before = api("GET", "/api/rules", pid="p_admin")[1]["version"]
     st, out = api("POST", "/api/admin/rules/reset", pid="p_admin", body={})
     assert st == 200 and out["version"] == before + 1
+
+
+def test_required_consult_without_an_expert_does_not_block_until_one_is_chosen():
+    import aura_engine as E
+    from aura_engine.consults import consult_needs, missing_required_consults, unassigned_required_consults
+    rules = E.default_rules()
+    form = next(c["form"] for c in E.build_seed(1794150000000)["cases"]
+                if any(n["level"] == "required" for n in consult_needs(c["form"], rules).values()))
+    required = [n for n in consult_needs(form, rules).values() if n["level"] == "required"]
+    assert required
+    c = {"form": form, "consults": []}
+    no_duty = lambda *_: ""  # noqa: E731
+    assert missing_required_consults(c, rules, no_duty)  # with experts chosen, they block
+    for a in rules["consultAreas"]:
+        a["personId"] = ""
+    assert missing_required_consults(c, rules, no_duty) == []  # no expert: nothing blocks
+    assert set(unassigned_required_consults(c, rules)) == {n["label"] for n in required}

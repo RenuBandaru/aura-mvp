@@ -58,9 +58,19 @@ def missing_required_consults(c: dict, rules: dict, duty_block) -> list[str]:
     for n in consult_needs(c["form"], rules).values():
         if n["level"] != "required" or any(k.get("personId") == n["personId"] for k in (c.get("consults") or [])):
             continue
+        if not n["personId"]:
+            continue  # no expert chosen for the area yet: it cannot hold the case up (see unassigned_required_consults)
         blk = duty_block(c, n["personId"], "expert")
         out.append(n["label"] + (" (no independent expert: " + _strip_on_it(blk) + "; assign the area to someone else)" if blk else ""))
     return out
+
+
+def unassigned_required_consults(c: dict, rules: dict) -> list[str]:
+    """Required consult areas that have no expert chosen yet. They do not block a decision; as soon as
+    an expert is chosen, the area blocks like any other required consult until that expert answers."""
+    if truthy(c.get("legacy")):
+        return []
+    return [n["label"] for n in consult_needs(c["form"], rules).values() if n["level"] == "required" and not n["personId"]]
 
 
 def _strip_on_it(text: str) -> str:
