@@ -258,6 +258,7 @@ def import_into(org: dict, people: list[dict], o: dict, new_person) -> tuple[dic
     by_entra = {p["entraId"]: p for p in people if p.get("entraId")}
 
     by_name = {p["name"].lower(): p for p in people}
+    made: set = set()
 
     def person_for(x: dict | None, role: str) -> str:
         if not x:
@@ -274,6 +275,7 @@ def import_into(org: dict, people: list[dict], o: dict, new_person) -> tuple[dic
                 by_email[email]["entraId"] = x["entraId"]
                 by_entra[x["entraId"]] = by_email[email]
             counts["peopleAdded"] += 1
+            made.add(by_email[email]["id"])
         return by_email[email]["id"]
 
     taken = {u["id"] for u in out["units"]} | {d["id"] for u in out["units"] for d in u["depts"]}
@@ -301,6 +303,9 @@ def import_into(org: dict, people: list[dict], o: dict, new_person) -> tuple[dic
             elif adv and d.get("advisorId") != adv:
                 d["advisorId"] = adv
                 counts["advisorsChanged"] += 1
+            added = next((p for p in by_email.values() if p["id"] == adv and p["id"] in made), None)
+            if added and not added.get("unit"):
+                added["unit"] = d["id"]  # a new advisor belongs to the department they advise
         if not any(d.get("atLarge") for d in u["depts"]):
             u["depts"].insert(0, {"id": _new_id("d_", label + " at large", taken), "label": AT_LARGE, "atLarge": True,
                                   "advisorId": "", "enabled": True})

@@ -256,6 +256,9 @@ def test_org_export_then_import_into_a_blank_start(api):
     assert out["unitsAdded"] >= 1 and out["peopleAdded"] >= 1 and out["expertsSet"] >= 1
     page = api("GET", "/api/org", pid="p_admin")[1]
     assert page["rows"] and all(r["advisorId"] for r in page["rows"])
+    # an advisor the import added belongs to a department they advise
+    people = {p["id"]: p for p in api("GET", "/api/people", pid="p_admin")[1]["people"]}
+    assert all(people[r["advisorId"]]["unit"] for r in page["rows"])
     # a second import of the same file changes nothing
     st, again = api("POST", "/api/org/import", pid="p_admin", body={"json": exported})
     assert again["unitsAdded"] == 0 and again["peopleAdded"] == 0
