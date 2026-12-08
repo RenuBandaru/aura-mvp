@@ -996,7 +996,9 @@ class _Run:
             if not q_for(pid):
                 raise EngineError("Add a question for " + by_id(pid)["name"] + ".")
             p = by_id(pid)
-            kind = "sme" if p["role"] == "sme" else "stakeholder"
+            # The expert linked to a consult area is asked as an expert whatever their role (an advisor or
+            # AI Governance Team member can also be the expert for an area).
+            kind = "sme" if p["role"] == "sme" or pid in area_by_pid else "stakeholder"
             req = pid in req_set
             c["consults"].append({"id": self.next_kid(), "kind": kind, "personId": pid,
                                   "areaId": area_by_pid[pid]["id"] if kind == "sme" and pid in area_by_pid else None, "question": q_for(pid),

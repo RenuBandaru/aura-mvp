@@ -130,6 +130,20 @@ def test_consult_dialog_suggests_and_forces_required_only():
     assert not next(k for k in c2["consults"] if k["personId"] == "p_jack")["required"], "Jack should be recommended"
 
 
+
+def test_an_area_expert_with_another_role_is_asked_as_an_expert():
+    """The expert for a consult area may hold another role, such as an advisor. They are still asked as
+    the expert, and a required area still holds the decision."""
+    r = clone(R)
+    next(a for a in r["consultAreas"] if a["id"] == "ca_data")["personId"] = "p_noor"
+    assert by_id("p_noor")["role"] == "advisor"
+    c = clone(next(x for x in SEED["cases"] if x["id"] == "UC-1012"))
+    c.update(legacy=False, stage="panel", consults=[], panelNotes=[])
+    c["form"]["answers"] = {**c["form"]["answers"], "q_pii": True}
+    c2 = E.perform(c, "consult", {"smes": ["ca_data"], "reqSmes": [], "question": "Q"}, person("p_elena"), {"rules": r, "now": NOW, "rv": 1})
+    k = next(k for k in c2["consults"] if k["personId"] == "p_noor")
+    assert k["kind"] == "sme" and k["required"] and k["areaId"] == "ca_data"
+
 # ---- The catalog matcher ----
 
 def test_matcher_ranks_and_skips_stop_words():

@@ -83,7 +83,7 @@ function PersonEditor({ draft, page, onClose, onSaved }: { draft: Draft; page: P
                 <option value="">None</option>{page.units.map(u => <option key={u.id} value={u.id}>{u.label}</option>)}</select></div>
           </div>
           <div className="field"><label htmlFor="pe_title">Title or area</label><input id="pe_title" type="text" value={d.title} onChange={e => set('title', e.target.value)} placeholder="For an expert, the area they cover, such as Cybersecurity" /></div>
-          {d.role === 'sme' && <p className="small muted">To send an area's consult requests to this expert, pick them on Rules, Consult areas.</p>}
+          {d.role === 'sme' && <p className="small muted">To send an area's consult requests to this expert, pick them on the Organization page. Anyone can be an area's expert, whatever their role.</p>}
           {d.role === 'advisor' && <p className="small muted">To make them a business unit's advisor, pick them on Rules, Business units.</p>}
         </div>
         <div className="pfoot"><button className="btn primary" onClick={save}>Save</button><button className="btn" onClick={onClose}>Cancel</button>{err && <span className="err">{err}</span>}</div>
