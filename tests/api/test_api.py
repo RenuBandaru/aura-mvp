@@ -4,6 +4,7 @@ Each test gets a fresh in-memory store built at a fixed time, so results never d
 """
 
 import base64
+import json
 import sys
 from pathlib import Path
 
@@ -50,9 +51,9 @@ def test_queue_matches_the_people_who_can_act(api):
     assert auditor["items"] == []  # the auditor only reads
 
 
-def test_suggestion_to_use_case_and_mail_to_adviser(api):
+def test_suggestion_to_use_case_and_mail_to_advisor(api):
     status, made = api("POST", "/api/cases", pid="p_priya", body={"title": "Pump failure alerts", "idea": "Predict pump failures from vibration data."})
-    assert status == 200 and made["case"]["adviserId"] == "p_grant"
+    assert status == 200 and made["case"]["advisorId"] == "p_grant"
     cid = made["case"]["id"]
     assert made["case"]["outbox"][-1]["to"] == ["p_grant"]
     status, dev = api("POST", f"/api/cases/{cid}/actions/develop", pid="p_grant", body={"input": {}})
@@ -320,7 +321,7 @@ def test_form_preview_counts_section_gaps_and_the_before_you_submit_check(api):
 def test_case_lists_only_eligible_confirmers(api):
     _, d = api("GET", "/api/cases/UC-1003")
     ok = d["confirmers"]
-    assert "p_grant" in ok  # the case's adoption adviser may confirm
+    assert "p_grant" in ok  # the case's adoption advisor may confirm
     assert "p_ravi" not in ok and "p_claire" not in ok  # consulted as experts on UC-1003
     assert "p_elena" not in ok and "p_sam" not in ok  # the lead and panel reviewers review, so they cannot confirm
     assert ok == ["p_jack", "p_hannah", "p_luis", "p_tamika", "p_mei", "p_omar", "p_mina", "p_grant"]
@@ -359,3 +360,61 @@ def test_outbox_returns_every_message_and_similar_returns_up_to_ten(api):
     assert len(o) == sum(len(c.get("outbox") or []) for c in api.store.cases) + sum(len(t.get("outbox") or []) for t in api.store.tools)
     _, sim = api("GET", "/api/similar", text="customer service chat email summary forecast maintenance")
     assert len(sim) == 10
+
+
+def test_waiting_for_leaves_out_reviewers_who_decided(api):
+    before = api("GET", "/api/cases/UC-1012", pid="p_elena")[1]["waitingOn"]
+    assert "p_sam" in before
+    st, out = api("POST", "/api/cases/UC-1012/actions/rv_vote", pid="p_sam",
+                  body={"input": {"decision": "remediate", "strength": "firm", "text": "Fix the data first."}})
+    assert st == 200, out
+    after = api("GET", "/api/cases/UC-1012", pid="p_elena")[1]["waitingOn"]
+    assert "p_sam" not in after
+
+
+def test_respond_label_says_required_only_for_required_consults(api):
+    acts = {a["id"]: a for a in api("GET", "/api/cases/UC-1017", pid="p_claire")[1]["actions"]}
+    assert acts["respond"]["label"] == "Respond to consult"
+    acts = {a["id"]: a for a in api("GET", "/api/cases/UC-1017", pid="p_mina")[1]["actions"]}
+    assert acts["respond"]["label"] == "Respond to consult (required)"
+
+
+def test_decision_dialog_lists_what_a_firm_approval_still_needs(api):
+    acts = {a["id"]: a for a in api("GET", "/api/cases/UC-1003", pid="p_sam")[1]["actions"]}
+    tg = next(f for f in acts["rv_vote"]["fields"] if f["name"] == "termgaps")
+    assert any(g.startswith("Risks tab: accept or resolve ") for g in tg["gaps"]["approve"])
+
+
+def test_every_default_question_and_check_has_guidance():
+    from aura_engine import default_rules
+    r = default_rules()
+    assert all(q.get("guidance") for q in r["questions"]) and all(x.get("guidance") for x in r["readiness"])
+
+
+def test_guidance_shows_on_the_case_and_can_be_edited(api):
+    rows = api("GET", "/api/cases/UC-1003", pid="p_elena")[1]["answerRows"]
+    assert all("guidance" in q for q in rows["questions"]) and rows["readiness"][0]["guidance"]
+    from aura_api.rules_admin import apply_item
+    from aura_engine import default_rules
+    d = apply_item(default_rules(), "readiness", {"id": "r_access", "text": "Access", "guidance": "  New help.  "}, False)
+    assert next(x for x in d["readiness"] if x["id"] == "r_access")["guidance"] == "New help."
+    d = apply_item(d, "readiness", {"id": "r_access", "text": "Access", "guidance": " "}, False)
+    assert "guidance" not in next(x for x in d["readiness"] if x["id"] == "r_access")
+
+
+def test_rules_import_reads_exported_rules_backups_and_versions(api):
+    st, page = api("GET", "/api/rules", pid="p_admin")
+    rules = page["rules"]
+    rules2 = json.loads(json.dumps(rules))
+    rules2["minReady"] = 1
+    for body in (json.dumps(rules2), json.dumps({"app": "aura", "rules": rules2}), json.dumps({"json": json.dumps(rules2)})):
+        st, out = api("POST", "/api/rules/import", pid="p_admin", body={"json": body})
+        assert st == 200, out
+        assert out["rules"]["minReady"] == 1 and out["check"]["errors"] == []
+        assert any("minReady" in c for c in out["check"]["changes"])
+    assert api("GET", "/api/rules", pid="p_admin")[1]["rules"]["minReady"] == rules["minReady"]  # nothing saved
+    st, out = api("POST", "/api/rules/import", pid="p_admin", body={"json": "{not json"})
+    assert st == 400 and "not valid JSON" in out["error"]
+    st, out = api("POST", "/api/rules/import", pid="p_admin", body={"json": "{}"})
+    assert st == 400 and "not AURA rules" in out["error"]
+    assert api("POST", "/api/rules/import", pid="p_dana", body={"json": json.dumps(rules)})[0] == 400

@@ -1,7 +1,7 @@
 # AURA MVP
 
 AURA is a prototype workflow for proposing, reviewing and monitoring AI use cases: a person suggests an
-idea, an adviser helps develop it, triage scores the risk, a review panel (and executives for critical
+idea, an advisor helps develop it, triage scores the risk, a review panel (and executives for critical
 cases) decide, and approved cases go through a pilot and into monitored production.
 
 This repository is the move from the build 27 wireframe (HTML and JavaScript in one page) to:
@@ -32,7 +32,7 @@ people: Dana Whitfield (submitter), Elena Duarte (governance lead), Sam Okafor (
 
 To load your own people and use cases, act as Demo admin and open **Data and demo**: download the CSV
 templates, then use Remove sample use cases and tools, Import people, fix any gaps the Rules page reports
-(business unit advisers, consult area experts), and Import use cases. People can also be added one at a
+(business unit advisors, consult area experts), and Import use cases. People can also be added one at a
 time on the **People** page. Download a backup before any of these. Real data belongs only in the deployed
 app's storage, never in this repository.
 

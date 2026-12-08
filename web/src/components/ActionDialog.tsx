@@ -44,7 +44,7 @@ export function ActionDialog({ caseId, action, extra, onClose, onDone, endpoint,
     try {
       const d = await post<CaseDetail>(asDraft ? `/cases/${caseId}/actions/review_draft` : endpoint || `/cases/${caseId}/actions/${action.id}`,
         { input: { ...inputFrom(action.fields, v), ...(extra || {}) } });
-      toast(asDraft ? 'Changes saved for the other reviewers.' : 'Done: ' + action.label);
+      toast(asDraft ? 'Changes saved for the other reviewers.' : action.doneText || 'Done: ' + action.label);
       onDone(d);
     } catch (e: any) {
       setError(e.message);

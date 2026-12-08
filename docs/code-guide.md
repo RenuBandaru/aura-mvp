@@ -19,7 +19,7 @@ Everything the engine works on is a dictionary:
 
 | Thing | Shape (the main keys) |
 | --- | --- |
-| Use case ("case") | `id`, `title`, `stage`, `tier`, `form` (all the answers), `submitterId`, `adviserId`, `consults`, `votes`, `attestations`, `audit`, `outbox` |
+| Use case ("case") | `id`, `title`, `stage`, `tier`, `form` (all the answers), `submitterId`, `advisorId`, `consults`, `votes`, `attestations`, `audit`, `outbox` |
 | Person | `id`, `name`, `email`, `role`, `unit`, `title` (the active list is `constants.PEOPLE`; the store loads it from saved data, starting from the 24 samples) |
 | Rules | questions, scoring and guardrail rules, controls, tiers, quorums, review days (`rules.default_rules()`) |
 | Context (`ctx`) | `rules`, `now` (milliseconds since 1970), `rv` (rules version), `training` (who finished training) |
@@ -38,7 +38,7 @@ unchanged. Python names (functions, variables) are snake_case.
 
 ### One action, step by step
 
-Dana asks her adviser for help on sample case UC-1008:
+Dana asks her advisor for help on sample case UC-1008:
 
 ```python
 import aura_engine as E
@@ -48,7 +48,7 @@ case = next(c for c in data["cases"] if c["id"] == "UC-1008")
 dana = E.by_id("p_dana")
 ctx = {"rules": E.default_rules(), "now": NOW, "rv": 1, "training": data["meta"]["training"]}
 
-new = E.perform(case, "ask_adviser", {"message": "Where do I start?"}, dana, ctx)
+new = E.perform(case, "ask_advisor", {"message": "Where do I start?"}, dana, ctx)
 new["audit"][-1]["action"]     # 'Help requested'
 new["outbox"][-1]["subject"]   # 'Help requested: Supplier negotiation assistant', to Jordan Ellis
 E.verify_audit(new)            # {'ok': True, 'entries': 5}
@@ -56,12 +56,12 @@ E.verify_audit(new)            # {'ok': True, 'entries': 5}
 
 Inside `perform`:
 
-1. **Is it allowed?** It calls `actions_for` and looks for `ask_adviser`. If the person does not have
+1. **Is it allowed?** It calls `actions_for` and looks for `ask_advisor`. If the person does not have
    it, it raises `EngineError("This action is not available to ... right now.")`.
 2. **Are required fields filled?** Each field marked `required` must have a value, otherwise
    `"<label> is required."`.
 3. **Apply it.** A `_Run` object is made with a copy of the case. `_Run.apply()` calls the method named
-   after the action, here `do_ask_adviser`. Methods such as `log()` (add an audit entry) and `mail()`
+   after the action, here `do_ask_advisor`. Methods such as `log()` (add an audit entry) and `mail()`
    (add an email to the outbox) are shared by all actions.
 4. **Follow-ups.** `_Run.follow_ups()` does what every action needs afterwards, such as telling reviewers
    when nothing is holding a decision any more.
@@ -82,7 +82,7 @@ Start at the top; each module only uses the ones above it.
 | `constants.py` | Stages, tiers, the 24 sample people, role names, answer options. `by_id` looks people up; `use_people` swaps in the saved list (not in build 27). |
 | `rules.py` | The default rules, migrating older saved rules (`norm_rules`), tier from score. |
 | `matching.py` | Does a rule's condition match a form's answers? Which controls a form needs. Readiness gaps. |
-| `people.py` | Owner and adviser, training records, conflict of duty (`duty_block`), the AI tool catalog matcher. |
+| `people.py` | Owner and advisor, training records, conflict of duty (`duty_block`), the AI tool catalog matcher. |
 | `audit.py` | The hash chain on the audit trail. |
 | `forms.py` | The blank form, new cases, what changed between two versions of a form, budget and ROI. |
 | `controls.py` | Control evidence and confirmation status, "loose threads" (open items to accept), KPIs and stop limits. |

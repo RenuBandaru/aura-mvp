@@ -1,4 +1,4 @@
-"""Advisers, the training gate, suggested consults and the catalog matcher (build 27 check file t4.js, 19 checks)."""
+"""Advisors, the training gate, suggested consults and the catalog matcher (build 27 check file t4.js, 19 checks)."""
 
 import aura_engine as E
 from aura_engine.constants import PEOPLE, by_id
@@ -10,15 +10,15 @@ h = Helpers(training=True)
 
 
 def new_pump_case():
-    """Priya's new suggestion. Her unit's adviser is Grant."""
-    return E.assign_adviser(E.new_case("UC-9001", "Test idea for pumps", "Predict pump failures from vibration data.", "p_priya", NOW, 1), R)
+    """Priya's new suggestion. Her unit's advisor is Grant."""
+    return E.assign_advisor(E.new_case("UC-9001", "Test idea for pumps", "Predict pump failures from vibration data.", "p_priya", NOW, 1), R)
 
 
-# ---- Advisers ----
+# ---- Advisors ----
 
-def test_every_unit_has_an_adviser():
+def test_every_unit_has_an_advisor():
     for u in R["units"]:
-        assert by_id(u["adviserId"])["role"] != "unknown", u["id"]
+        assert by_id(u["advisorId"])["role"] != "unknown", u["id"]
 
 
 def test_every_person_has_a_unit():
@@ -26,40 +26,40 @@ def test_every_person_has_a_unit():
         assert any(u["id"] == p["unit"] for u in R["units"]), p["id"]
 
 
-def test_sample_cases_have_advisers():
+def test_sample_cases_have_advisors():
     for c in SEED["cases"]:
-        assert c.get("adviserId"), c["id"]
+        assert c.get("advisorId"), c["id"]
 
 
-def test_new_case_adviser_comes_from_the_unit():
-    assert new_pump_case()["adviserId"] == "p_grant"
+def test_new_case_advisor_comes_from_the_unit():
+    assert new_pump_case()["advisorId"] == "p_grant"
 
 
-def test_suggestion_adviser_can_develop_other_adviser_cannot():
+def test_suggestion_advisor_can_develop_other_advisor_cannot():
     nc = new_pump_case()
     assert h.has(nc, "p_grant", "develop")
     assert not h.has(nc, "p_jordan", "develop")
-    assert h.has(nc, "p_priya", "ask_adviser")
+    assert h.has(nc, "p_priya", "ask_advisor")
     h.perform(clone(nc), "develop", {}, "p_grant")  # build 27 ran this between checks; it must not fail
 
 
-def test_ask_adviser_then_help_done():
-    c = h.perform(new_pump_case(), "ask_adviser", {"message": "Where do I start?"}, "p_priya")
+def test_ask_advisor_then_help_done():
+    c = h.perform(new_pump_case(), "ask_advisor", {"message": "Where do I start?"}, "p_priya")
     assert any("p_grant" in m["to"] and "Help requested" in m["subject"] for m in c["outbox"]), "no mail"
     assert h.has(c, "p_grant", "help_done")
     d = h.perform(c, "help_done", {}, "p_grant")
     assert not h.has(d, "p_grant", "help_done"), "still offered"
 
 
-def test_lead_is_adviser_for_legal_unit():
-    c = E.assign_adviser(E.new_case("UC-9002", "x", "y", "p_claire", NOW, 1), R)
-    assert c["adviserId"] == "p_elena"
+def test_lead_is_advisor_for_legal_unit():
+    c = E.assign_advisor(E.new_case("UC-9002", "x", "y", "p_claire", NOW, 1), R)
+    assert c["advisorId"] == "p_elena"
 
 
 # ---- The training gate on submitting ----
 
 def test_untrained_submitter_blocked():
-    c = E.assign_adviser(E.new_case("UC-9003", "Idea", "Idea text here", "p_tomas", NOW, 1), R)
+    c = E.assign_advisor(E.new_case("UC-9003", "Idea", "Idea text here", "p_tomas", NOW, 1), R)
     d = h.perform(c, "develop", {}, "p_tomas")
     sa = h.action(d, "p_tomas", "submit")
     assert sa and truthy(sa.get("blockedMsg")), "no blockedMsg"
@@ -129,6 +129,20 @@ def test_consult_dialog_suggests_and_forces_required_only():
     assert any(k["personId"] == "p_omar" and k["required"] for k in c2["consults"]), "steward not forced"
     assert not next(k for k in c2["consults"] if k["personId"] == "p_jack")["required"], "Jack should be recommended"
 
+
+
+def test_an_area_expert_with_another_role_is_asked_as_an_expert():
+    """The expert for a consult area may hold another role, such as an advisor. They are still asked as
+    the expert, and a required area still holds the decision."""
+    r = clone(R)
+    next(a for a in r["consultAreas"] if a["id"] == "ca_data")["personId"] = "p_noor"
+    assert by_id("p_noor")["role"] == "advisor"
+    c = clone(next(x for x in SEED["cases"] if x["id"] == "UC-1012"))
+    c.update(legacy=False, stage="panel", consults=[], panelNotes=[])
+    c["form"]["answers"] = {**c["form"]["answers"], "q_pii": True}
+    c2 = E.perform(c, "consult", {"smes": ["ca_data"], "reqSmes": [], "question": "Q"}, person("p_elena"), {"rules": r, "now": NOW, "rv": 1})
+    k = next(k for k in c2["consults"] if k["personId"] == "p_noor")
+    assert k["kind"] == "sme" and k["required"] and k["areaId"] == "ca_data"
 
 # ---- The catalog matcher ----
 

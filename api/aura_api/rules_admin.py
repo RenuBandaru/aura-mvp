@@ -41,7 +41,7 @@ def labels() -> dict:
         "ruleKinds": constants.RULE_KINDS, "rulePlural": constants.RULE_PLURAL, "kindOrder": constants.KIND_ORDER,
         "goalDefs": GOAL_DEFS, "scopeOpts": constants.SCOPE_OPTS, "autonomyOpts": constants.AUTONOMY_OPTS,
         "tiers": constants.TIERS, "tierLabels": constants.TIER_LABEL,
-        "advisers": [{"id": p["id"], "name": p["name"], "lead": p["role"] == "lead"} for p in constants.PEOPLE if p["role"] in ("adviser", "lead")],
+        "advisors": [{"id": p["id"], "name": p["name"], "lead": p["role"] == "lead"} for p in constants.PEOPLE if p["role"] in ("advisor", "lead")],
         "experts": [{"id": p["id"], "name": p["name"], "title": p.get("title", "")} for p in constants.PEOPLE if p["role"] == "sme"],
     }
 
@@ -190,6 +190,7 @@ def _check_question(q0: dict, is_new: bool, draft: dict) -> dict:
         q.pop("showWhen", None)
     q["text"] = str(q.get("text") or "").strip()
     q["short"] = str(q.get("short") or "").strip() or re.sub(r"\?$", "", q["text"])
+    _tidy_guidance(q)
     if not q["text"]:
         raise EngineError("Write the question first.")
     if q.get("type") == "yesno":
@@ -201,6 +202,15 @@ def _check_question(q0: dict, is_new: bool, draft: dict) -> dict:
     if is_new:
         q["id"] = unique_id("q_", q["short"], draft["questions"])
     return q
+
+
+def _tidy_guidance(item: dict) -> None:
+    """The help text shown behind the question's info icon: trimmed, and left out when empty."""
+    g = str(item.get("guidance") or "").strip()
+    if g:
+        item["guidance"] = g
+    else:
+        item.pop("guidance", None)
 
 
 def _put(items: list[dict], item: dict) -> None:
@@ -237,6 +247,7 @@ def apply_item(draft0: dict, kind: str, item0: dict, is_new: bool, area: int | N
         _put(draft["controls"], item)
     elif kind == "readiness":
         item["text"] = str(item.get("text") or "").strip()
+        _tidy_guidance(item)
         if not item["text"]:
             raise EngineError("Describe the check first.")
         if is_new:

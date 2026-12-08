@@ -17,7 +17,7 @@ PEOPLE_CSV = ("Name,Email,Role,Business unit,Title or area\r\n"
               "Jane Example,jane.example@example.com,Subject matter expert,\"Finance, HR and IT\",Cybersecurity\r\n"
               "Sam Placeholder,sam.placeholder@example.com,panel reviewer,u_corp,Finance\r\n"
               "Lee Lead,lee.lead@example.com,Governance lead,Legal and compliance,Chair\r\n"
-              "Ada Adviser,ada.adviser@example.com,Advisor,Plant operations and manufacturing,AI adoption\r\n")
+              "Ada Advisor,ada.advisor@example.com,Advisor,Plant operations and manufacturing,AI adoption\r\n")
 
 
 @pytest.fixture
@@ -89,22 +89,22 @@ def test_start_fresh_then_replace_people_and_import_cases(api):
     assert api("POST", "/api/admin/clear")[1] == {"ok": True, "removed": 18}
     out = api("POST", "/api/admin/people/import", body={"csv": PEOPLE_CSV, "mode": "replace"})[1]
     assert out["applied"] and out["added"] == 4 and out["removed"] == 23
-    # The rules still name sample advisers and experts, so the admin is told what to fix.
-    assert any("Business unit" in g for g in out["ruleGaps"]) and any("Consult area" in g for g in out["ruleGaps"])
+    # The rules still name sample advisors and experts, so the admin is told what to fix.
+    assert any("Choose an adoption advisor" in g for g in out["ruleGaps"]) and any("Choose an expert" in g for g in out["ruleGaps"])
     names = [p["name"] for p in api("GET", "/api/bootstrap", pid=None)[1]["people"]]
-    assert sorted(names) == ["Ada Adviser", "Demo admin", "Jane Example", "Lee Lead", "Sam Placeholder"]
+    assert sorted(names) == ["Ada Advisor", "Demo admin", "Jane Example", "Lee Lead", "Sam Placeholder"]
 
     cases = ("ID,Title,Description,Submitter email\r\n"
              "UC-03,Example chat assistant,,\r\n"
              ",Example invoice capture,Read invoices into the ledger,sam.placeholder@example.com\r\n")
     out = api("POST", "/api/admin/cases/import", body={"csv": cases})[1]
     assert out["applied"] is False and out["errors"] == ["Row 2: no submitter. Pick who logs rows without one."]
-    out = api("POST", "/api/admin/cases/import", body={"csv": cases, "defaultSubmitter": "p_ada_adviser"})[1]
+    out = api("POST", "/api/admin/cases/import", body={"csv": cases, "defaultSubmitter": "p_ada_advisor"})[1]
     assert out == {"applied": True, "added": 2, "ids": ["UC-03", "UC-1001"], "skippedColumns": []}
-    status, case = api("GET", "/api/cases/UC-03", pid="p_ada_adviser")
+    status, case = api("GET", "/api/cases/UC-03", pid="p_ada_advisor")
     assert status == 200 and case["case"]["stage"] == "suggestion" and case["case"]["idea"] == "Example chat assistant"
     # The same ID cannot be imported twice.
-    out = api("POST", "/api/admin/cases/import", body={"csv": cases, "defaultSubmitter": "p_ada_adviser"})[1]
+    out = api("POST", "/api/admin/cases/import", body={"csv": cases, "defaultSubmitter": "p_ada_advisor"})[1]
     assert out["errors"][0] == "Row 2: another use case already has the ID UC-03."
 
 
@@ -145,7 +145,7 @@ def test_import_cases_fills_the_form_and_adds_kpi_rows(api):
     api("POST", "/api/admin/clear")
     csv = ("ID,Title,Submitter email,Owner email,Executive sponsor,Type of AI use case,Who it reaches,What it can do on its own,"
            "Problem to solve,Expected value per year (USD),One-time cost (USD),Running cost (USD),Running cost is,"
-           "KPI name,Better when,Target,Scale-up target,Stop limit,Vendor contact\r\n"
+           "KPI name,Better when,Target,Scale-up target,Warning threshold,Vendor contact\r\n"
            "UC-21,Example invoice capture,p_dana,Marcus Lee,Example sponsor,vendor,Customers or the public,Acts on its own,"
            "Typing invoices by hand,\"$70,000\",29250,35000,\"total, per year\",Invoices read without a person (%),higher,80,90,35,someone\r\n"
            ",,,,,,,,,,,,,Errors per 100 invoices,lower,2,,5,\r\n")
@@ -163,16 +163,16 @@ def test_import_cases_fills_the_form_and_adds_kpi_rows(api):
 
 def test_import_cases_lists_every_bad_value_and_changes_nothing(api):
     before = len(api("GET", "/api/cases")[1])
-    csv = ("Title,Submitter email,Owner email,Who it reaches,One-time cost (USD),KPI name,Better when,Target,Stop limit\r\n"
+    csv = ("Title,Submitter email,Owner email,Who it reaches,One-time cost (USD),KPI name,Better when,Target,Warning threshold\r\n"
            "Example A,Dana Whitfield,Demo admin,Everyone,lots,Speed,faster,10,5\r\n"
            ",,,,,Errors,lower,5,2\r\n")
     out = api("POST", "/api/admin/cases/import", body={"csv": csv})[1]
     assert out["applied"] is False and out["errors"] == [
         'Row 2: "lots" is not an amount in dollars.',
-        "Row 2: Who it reaches \"Everyone\" is not one of: One team; One site; Whole company; Customers or the public.",
+        "Row 2: Who it reaches \"Everyone\" is not one of: One department; Several departments, or an entire business unit; Whole company; Customers or the public.",
         "Row 2: Demo admin cannot be the owner (Demo admin).",
         "Row 2: Better when must be higher or lower for KPI \"Speed\".",
-        'Row 3: KPI "Errors": where lower is better, the stop limit must be above the target.']
+        'Row 3: KPI "Errors": where lower is better, the warning threshold must be above the pilot target.']
     assert len(api("GET", "/api/cases")[1]) == before
 
 
@@ -188,3 +188,123 @@ def test_template_imports_cleanly(api):
 def test_people_import_warns_about_skipped_columns(api):
     out = api("POST", "/api/admin/people/import", body={"csv": PEOPLE_CSV.replace("Title or area", "Title or area,Phone")})[1]
     assert out["applied"] and out["skippedColumns"] == ["Phone"]
+
+
+def test_migrate_renames_old_adviser_spelling():
+    from aura_api.store import migrate
+    old = {"people": [{"id": "p1", "role": "adviser"}], "rules": {"units": [{"id": "u", "adviserId": "p1"}]},
+           "cases": [{"id": "c", "adviserId": "p1", "audit": [{"note": "The adviser is now X."}]}]}
+    new = migrate(old)
+    assert new["people"][0]["role"] == "advisor"
+    assert "units" not in new["rules"]  # v1.0 keeps units in the organization
+    assert new["org"]["units"][0]["depts"][0] == {"id": "u", "label": "At large", "atLarge": True, "advisorId": "p1", "enabled": True}
+    assert new["cases"][0]["advisorId"] == "p1" and "adviserId" not in new["cases"][0]
+    assert new["cases"][0]["audit"][0]["note"] == "The adviser is now X."  # audit text untouched
+
+
+def test_kpi_unit_is_kept_and_checked():
+    from aura_engine.controls import parse_measures, with_unit
+    from aura_engine.errors import EngineError
+    m = parse_measures([{"name": "Hours saved", "unit": "hours", "dir": "higher", "target": 10, "stop": 2}], True)[0]
+    assert m["unit"] == "Hours" and with_unit(10, m["unit"]) == "10 hours" and with_unit(5, "$") == "$5"
+    assert "unit" not in parse_measures([{"name": "Plain", "target": 1, "stop": 2}], True)[0]
+    with pytest.raises(EngineError):
+        parse_measures([{"name": "Bad", "unit": "minutes", "target": 1, "stop": 2}], True)
+
+
+# ---- Organization ----
+
+def test_org_moves_out_of_the_rules_and_rows_keep_old_ids(api):
+    page = api("GET", "/api/org", pid="p_admin")[1]
+    assert page["rows"] and all(r["atLarge"] for r in page["rows"])  # each old unit became an At large row with its old id
+    rules = api("GET", "/api/rules", pid="p_admin")[1]["rules"]
+    assert "units" not in rules and all("personId" not in a for a in rules["consultAreas"])
+    boot = api("GET", "/api/bootstrap", pid="p_dana")[1]
+    assert {u["id"] for u in boot["rules"]["units"]} == {r["id"] for r in page["rows"]}
+
+
+def test_org_save_adds_departments_reports_new_advisors_and_logs(api):
+    page = api("GET", "/api/org", pid="p_admin")[1]
+    o = page["org"]
+    o["units"][0]["depts"].append({"label": "Legal", "advisorId": "p_noor"})
+    st, out = api("POST", "/api/org/save", pid="p_admin", body={"org": o})
+    assert st == 200, out
+    assert any("Added" in c for c in out["changes"]) and out["newAdvisors"][0]["id"] == "p_noor"
+    rows = api("GET", "/api/org", pid="p_admin")[1]["rows"]
+    assert any(r["label"] == o["units"][0]["label"] + " - Legal" and r["advisorId"] == "p_noor" for r in rows)
+    st, n = api("POST", "/api/org/notify", pid="p_admin", body={"personIds": ["p_noor"]})
+    assert n["sent"] == 1
+    log = api("GET", "/api/audit", pid="p_admin", q="Organization")[1]["entries"]
+    assert any(e["caseId"] == "ORGANIZATION" for e in log)
+
+
+def test_org_refuses_removing_a_row_in_use(api):
+    page = api("GET", "/api/org", pid="p_admin")[1]
+    o = page["org"]
+    used = next(r["buId"] for r in page["rows"] if r["used"])
+    o["units"] = [u for u in o["units"] if u["id"] != used]
+    st, out = api("POST", "/api/org/save", pid="p_admin", body={"org": o})
+    assert st == 400 and "Turn it off instead" in out["error"]
+
+
+def test_org_export_then_import_into_a_blank_start(api):
+    exported = api("GET", "/api/org/export", pid="p_admin")[1]["json"]
+    assert api("POST", "/api/admin/reset", pid="p_admin", body={"dataset": "blank"})[0] == 200
+    assert api("GET", "/api/cases", pid="p_admin")[1] == []
+    st, out = api("POST", "/api/org/import", pid="p_admin", body={"json": exported})
+    assert st == 200, out
+    assert out["unitsAdded"] >= 1 and out["peopleAdded"] >= 1 and out["expertsSet"] >= 1
+    page = api("GET", "/api/org", pid="p_admin")[1]
+    assert page["rows"] and all(r["advisorId"] for r in page["rows"])
+    # an advisor the import added belongs to a department they advise
+    people = {p["id"]: p for p in api("GET", "/api/people", pid="p_admin")[1]["people"]}
+    assert all(people[r["advisorId"]]["unit"] for r in page["rows"])
+    # a second import of the same file changes nothing
+    st, again = api("POST", "/api/org/import", pid="p_admin", body={"json": exported})
+    assert again["unitsAdded"] == 0 and again["peopleAdded"] == 0
+
+
+def test_rules_reset_is_a_new_version(api):
+    before = api("GET", "/api/rules", pid="p_admin")[1]["version"]
+    st, out = api("POST", "/api/admin/rules/reset", pid="p_admin", body={})
+    assert st == 200 and out["version"] == before + 1
+
+
+def test_required_consult_without_an_expert_does_not_block_until_one_is_chosen():
+    import aura_engine as E
+    from aura_engine.consults import consult_needs, missing_required_consults, unassigned_required_consults
+    rules = E.default_rules()
+    form = next(c["form"] for c in E.build_seed(1794150000000)["cases"]
+                if any(n["level"] == "required" for n in consult_needs(c["form"], rules).values()))
+    required = [n for n in consult_needs(form, rules).values() if n["level"] == "required"]
+    assert required
+    c = {"form": form, "consults": []}
+    no_duty = lambda *_: ""  # noqa: E731
+    assert missing_required_consults(c, rules, no_duty)  # with experts chosen, they block
+    for a in rules["consultAreas"]:
+        a["personId"] = ""
+    assert missing_required_consults(c, rules, no_duty) == []  # no expert: nothing blocks
+    assert set(unassigned_required_consults(c, rules)) == {n["label"] for n in required}
+
+
+def test_org_import_matches_by_entra_id_first():
+    from aura_api import org
+    people = [{"id": "p1", "name": "Old Name", "email": "old@example.com", "entraId": "e-123", "role": "submitter"}]
+    file = {"kind": org.ORG_FILE_KIND, "version": 1, "units": [{"label": "Laars", "departments": [
+        {"label": "At large", "atLarge": True, "advisor": {"name": "New Name", "email": "new@example.com", "entraId": "e-123"}}]}]}
+    made = []
+    new, counts = org.import_into(org.blank(), people, file, lambda *a: made.append(a) or {"id": "px"})
+    assert new["units"][0]["depts"][0]["advisorId"] == "p1" and counts["peopleAdded"] == 0 and not made
+
+
+def test_case_import_takes_risk_answers_and_claimed_controls(api):
+    csv_text = ("Title,Submitter,Who it reaches,Data leaves the U.S.,Unencrypted data,On approved tool list,Claimed controls\r\n"
+                "Answered idea,Dana Whitfield,Whole company,Not known,No,\"Yes, it is listed\",Role-based access; Model documented\r\n")
+    st, out = api("POST", "/api/admin/cases/import", pid="p_admin", body={"csv": csv_text})
+    assert st == 200 and out["applied"], out
+    c = api("GET", "/api/cases/" + out["ids"][0], pid="p_admin")[1]
+    form = c["case"]["form"] if "case" in c else c["form"]
+    assert form["answers"] == {"q_us": "unknown", "q_enc": False, "q_listed": "listed"} and form["controls"] == ["c_access", "c_docs"]
+    bad = "Title,Data leaves the U.S.\r\nX,Maybe\r\n"
+    st, out = api("POST", "/api/admin/cases/import", pid="p_admin", body={"csv": bad, "defaultSubmitter": "p_dana"})
+    assert not out["applied"] and "Data leaves the U.S." in out["errors"][0]

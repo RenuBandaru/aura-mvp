@@ -75,7 +75,7 @@ export function DataPage() {
         </div>
 
         <div className="card"><h2>2. Import use cases</h2>
-          <p className="muted" style={{ marginBottom: 10 }}>A CSV with a Title column. Every other column is optional: ID, Description, Submitter email and Business unit, and any of the use case form's fields, such as Owner email, Problem to solve, costs, value and a KPI. The template lists them all. Each row is logged as a new suggestion from its submitter, with those fields filled in, and their adviser is told. An ID such as UC-03 is kept. To give a use case more KPIs, add a row under it with only the KPI columns filled. Risk answers, data readiness and controls are answered later in the form.</p>
+          <p className="muted" style={{ marginBottom: 10 }}>A CSV with a Title column. Every other column is optional: ID, Description, Submitter email and Business unit, and any of the use case form's fields, such as Owner email, Problem to solve, costs, value and a KPI. The template lists them all. Each row is logged as a new suggestion from its submitter, with those fields filled in, and their advisor is told. An ID such as UC-03 is kept. To give a use case more KPIs, add a row under it with only the KPI columns filled. Risk answers, data readiness and controls are answered later in the form.</p>
           <button className="btn" disabled={!admin} onClick={() => downloadCsv('/admin/cases/template').catch(fail)}>Download template</button>
           <div className="grid2" style={{ marginTop: 10 }}>
             <div className="field"><label htmlFor="imp_cases">Use case CSV file</label>
@@ -113,9 +113,17 @@ export function DataPage() {
           </div>
         </div>
 
-        <div className="card"><h2>Reset to sample data</h2>
-          <p className="muted" style={{ marginBottom: 10 }}>Throws away every change, including imported people and use cases, and rebuilds the sample people and {info?.sampleCases ?? 18} sample use cases as of now, with the demo clock back at today. Download a backup first if you need your data.</p>
-          <button className="btn warn" disabled={!admin} onClick={() => window.confirm('Reset ALL data, including imported people and use cases, to the samples?') && run('/admin/reset', () => 'Sample data restored.')}>Reset to sample data</button>
+        <div className="card"><h2>Reset use cases, organization and people</h2>
+          <p className="muted" style={{ marginBottom: 10 }}>Use cases point to people and business units, so these reset together. Download a backup first if you need your data. The rules are not changed.</p>
+          <ul className="small" style={{ margin: '0 0 10px 18px' }}>
+            <li><b>Sample data:</b> the invented sample people, organization, rules and {info?.sampleCases ?? 18} use cases, as of now.</li>
+            <li><b>Blank start:</b> no use cases, AI tools, business units or people, except the demo admin. Then import an organization file on the Organization page, and use cases with Import use cases.</li></ul>
+          <div className="row"><button className="btn warn" disabled={!admin} onClick={() => window.confirm('Replace ALL use cases, people and the organization with the sample data?') && run('/admin/reset', () => 'Sample data restored.', { dataset: 'sample' })}>Reset to sample data</button>
+            <button className="btn danger" disabled={!admin} onClick={() => window.confirm('Remove ALL use cases, AI tools, business units and people, except the demo admin? The rules are kept.') && run('/admin/reset', () => 'Blank start ready. Import your organization next.', { dataset: 'blank' })}>Blank start</button></div>
+        </div>
+        <div className="card"><h2>Reset the rules</h2>
+          <p className="muted" style={{ marginBottom: 10 }}>Replaces the rules with the default rules, saved as a new version so the history stays complete. Use cases, people and the organization are not changed. To load other rules, use Import rules on the Rules page.</p>
+          <button className="btn warn" disabled={!admin} onClick={() => window.confirm('Replace the rules with the default rules, as a new version?') && run('/admin/rules/reset', (r: any) => 'Default rules saved as version ' + r.version + '.')}>Reset the rules</button>
         </div>
         <div className="card"><h2>Tamper with the audit trail</h2>
           <p className="muted" style={{ marginBottom: 10 }}>Edits one old audit entry directly in the saved data, the way someone with database access might, without going through the engine. Then open the Audit log and press Verify audit trail to see the hash chain catch it. Demo admin only. Use it only on the sample data, never once real use cases are loaded, then reset.</p>

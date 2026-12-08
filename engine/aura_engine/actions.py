@@ -19,13 +19,13 @@ from __future__ import annotations
 
 from .constants import PEOPLE, TIER_LABEL, TIERS, BIAS_OPTS, by_id, t_idx, with_role
 from .consults import consult_needs, missing_required_consults, second_look_options
-from .controls import acceptance_expired, loose_threads, support_view, thread_sig
+from .controls import acceptance_expired, with_unit, loose_threads, support_view, thread_sig
 from .forms import form_diff
 from .jsx import UNDEF, date_string, js_or, js_str, nullish, truthy
 from .matching import ctl_applies
 from .people import duty_block, owner_of, training_blocks, training_msg
 from .review import (asked_ago, dec_label, deadlock_options, expert_names, pending_required_experts, rev_blockers, rev_deadlock,
-                     rev_need, rev_pool, rev_quorum_waivable, rev_ready, rev_votes, terms_diff, terms_now)
+                     rev_need, rev_pool, rev_quorum_waivable, rev_ready, rev_votes, terms_diff, terms_gaps, terms_now)
 from .rules import norm_rules
 from .triage import SCORED_STAGES
 
@@ -64,7 +64,7 @@ def actions_for(c: dict, actor: dict, ctx: dict) -> list[dict]:
     subm = by_id(c.get("submitterId"))["name"]
     # sep_b: why a reviewer is kept off this case by separation of duties ('' when they are not).
     sep_b = duty_block(c, actor["id"], "exec" if role == "exec" else "panel") if role in ("panel", "exec", "lead") else ""
-    adv = actor.get("id") == c["adviserId"] if truthy(c.get("adviserId")) else role == "adviser"
+    adv = actor.get("id") == c["advisorId"] if truthy(c.get("advisorId")) else role == "advisor"
     help_open = any(h.get("status") == "open" for h in (c.get("helpRequests") or []))
 
     def back_intro() -> str:
@@ -100,7 +100,7 @@ def actions_for(c: dict, actor: dict, ctx: dict) -> list[dict]:
         o = (dr.get("overrides") or {}).get(t["slug"]) if dr and truthy(dr.get("overrides")) else None
         if o and (truthy(o.get("reason")) or truthy(o.get("on"))) and o.get("sig") == thread_sig(t):
             saved_ov[t["slug"]] = {"on": truthy(o.get("on")), "reason": js_or(o.get("reason"), "")}
-    # Carried forward: risks the panel accepted when recommending stay accepted for the executives if unchanged.
+    # Carried forward: risks the panel accepted when recommending stay accepted for the AI Governance Team if unchanged.
     pd = c.get("panelDecision")
     if stage == "exec" and truthy(pd) and pd.get("decision") == "recommend":
         for t in threads:
@@ -117,15 +117,15 @@ def actions_for(c: dict, actor: dict, ctx: dict) -> list[dict]:
         """One number field per approved KPI, named mv_<KPI id>."""
         ms = (c["acceptance"].get("measures") if truthy(c.get("acceptance")) else None) or []
         return [{"name": "mv_" + m["id"],
-                 "label": m["name"] + " (" + ("lower" if m.get("dir") == "lower" else "higher") + " is better; target " + js_str(m.get("target", UNDEF))
-                 + ", stop limit " + js_str(m.get("stop", UNDEF)) + ")" + ("" if req else " (optional)"),
+                 "label": m["name"] + " (" + ("lower" if m.get("dir") == "lower" else "higher") + " is better; pilot target " + with_unit(m.get("target", UNDEF), m.get("unit"))
+                 + ", warning threshold " + with_unit(m.get("stop", UNDEF), m.get("unit")) + ")" + ("" if req else " (optional)"),
                  "type": "number", "required": bool(req), "measure": True} for m in ms]
 
     def acceptance_fields() -> list[dict]:
         """The approval boundaries: KPIs, production limits, validity, and the production review cycle."""
         ac, prior = c.get("acceptance"), c.get("priorAcceptance")
         return [
-            {"name": "measures", "label": "KPIs (key performance indicators) and stop limits", "type": "measures", "required": True,
+            {"name": "measures", "label": "KPIs (key performance indicators) and warning thresholds", "type": "measures", "required": True,
              "value": js_or(ac.get("measures") if truthy(ac) else None, prior.get("measures") if truthy(prior) else None, form.get("measures"), []),
              "proposed": js_or(form.get("measures"), [])},
             {"name": "limits", "label": "Production controls, conditions, and limits (beyond the listed controls)", "type": "textarea", "required": True,
@@ -156,7 +156,7 @@ def actions_for(c: dict, actor: dict, ctx: dict) -> list[dict]:
         is_exec = kind in ("exec", "execwaive")
         rec_dec = ({"by": by_id(pd.get("by"))["name"], "at": pd.get("at", UNDEF), "text": pd.get("rationale", UNDEF)}
                    if truthy(pd) and pd.get("decision") in ("recommend", "escalate") else None)
-        label = ("Executive decision notes (for the submitter)" if is_exec else "Panel recommendation notes (for the executives)" if kind == "recommend"
+        label = ("AI Governance Team decision notes (for the submitter)" if is_exec else "Panel recommendation notes (for the AI Governance Team)" if kind == "recommend"
                  else "Panel decision notes (for the submitter)")
         fields.append({"tab": "notes", "name": "rationale", "label": label, "type": "textarea", "required": bool(req), "value": dval("rationale", "")})
         fields.append({"tab": "notes", "name": "panelnotes", "type": "panelnotes", "label": "Reviewers", "rec": rec_dec if is_exec else None,
@@ -212,6 +212,10 @@ def actions_for(c: dict, actor: dict, ctx: dict) -> list[dict]:
             strength = ("firm" if truthy(mv.get("firm")) else "leaning") if truthy(mv.get("dec")) and mv.get("dec") not in ("abstain", "await") else ""
             f.append({"tab": "notes", "name": "strength", "label": "How sure are you?", "type": "select", "required": False, "value": strength,
                       "options": [{"v": "firm", "l": "Firm: I have decided"}, {"v": "leaning", "l": "Leaning: I may still change my mind"}]})
+        tg = {d: terms_gaps(c, R, d) for d in ("approve", "waive") if d in kinds}
+        if any(tg.values()):
+            f.append({"tab": "notes", "name": "termgaps", "type": "termgaps", "label": "To hold an approval firm, complete these first",
+                      "gaps": {d: g for d, g in tg.items() if g}})
         f.append({"tab": "notes", "name": "text", "label": "Your review note (what you changed, and thoughts for the others)", "type": "textarea",
                   "required": False, "value": js_or(mn.get("text"), "")})
         if not is_exec:
@@ -237,22 +241,27 @@ def actions_for(c: dict, actor: dict, ctx: dict) -> list[dict]:
     def tiers_above(t):
         return [{"v": x, "l": TIER_LABEL[x]} for x in TIERS if t_idx(x) > t_idx(t)]
 
-    ask_adviser_fields = [{"name": "message", "label": "What do you need help with? (optional)", "type": "textarea", "required": False}]
+    ask_advisor_fields = [{"name": "message", "label": "What do you need help with? (optional)", "type": "textarea", "required": False}]
 
-    def ask_adviser_intro() -> str:
+    def ask_advisor_intro() -> str:
         # Build 27 fell back to "the governance lead" here, but its person lookup never fails, so the fallback never shows.
-        name = by_id(c.get("adviserId"))["name"]
-        return "Your adoption adviser is " + name + ". They will get your request in their queue and by email."
+        name = by_id(c.get("advisorId"))["name"]
+        return "Your adoption advisor is " + name + ". They will get your request in their queue and by email."
 
-    def adviser_choice() -> list[dict]:
-        return [{"name": "adviser", "label": "Adoption adviser", "type": "select", "required": True, "value": js_or(c.get("adviserId"), ""),
-                 "options": [{"v": x["id"], "l": x["name"]} for x in PEOPLE if x["role"] in ("adviser", "lead")]}]
+    def ask_advisor_done() -> str:
+        """The confirmation after sending: who the request went to, with their email when it is known."""
+        p = by_id(c.get("advisorId")) or {}
+        return "Request sent to " + js_or(p.get("name"), "your adoption advisor") + (" (" + p["email"] + ")" if p.get("email") else "") + "."
+
+    def advisor_choice() -> list[dict]:
+        return [{"name": "advisor", "label": "Adoption advisor", "type": "select", "required": True, "value": js_or(c.get("advisorId"), ""),
+                 "options": [{"v": x["id"], "l": x["name"]} for x in PEOPLE if x["role"] in ("advisor", "lead")]}]
 
     # ---- A consult request waiting on this person ----
     mine_consult = next((k for k in (c.get("consults") or []) if k.get("personId") == actor.get("id") and k.get("status") == "pending"), None)
     if mine_consult and stage in ("use_case", "vetting", "panel", "exec"):
         sme = mine_consult.get("kind") == "sme"
-        A("respond", "Respond to consult (required)" if sme else "Share feedback", tone="primary", fields=[
+        A("respond", ("Respond to consult (required)" if mine_consult.get("required") else "Respond to consult") if sme else "Share feedback", tone="primary", fields=[
             {"name": "stance", "label": "Assessment" if sme else "View", "type": "select", "required": True, "options": _STANCES},
             {"name": "text", "label": "Your assessment" if sme else "Feedback on business value, risks and concerns", "type": "textarea", "required": True}])
 
@@ -261,11 +270,11 @@ def actions_for(c: dict, actor: dict, ctx: dict) -> list[dict]:
         if mine or adv:
             A("develop", "Develop into a use case", tone="primary", fields=[note_field(False)])
         if mine and not adv:
-            A("ask_adviser", "Ask adoption adviser", fields=ask_adviser_fields, confirmLabel="Send request", intro=ask_adviser_intro())
+            A("ask_advisor", "Ask adoption advisor", fields=ask_advisor_fields, confirmLabel="Send request", intro=ask_advisor_intro(), doneText=ask_advisor_done())
         if adv and help_open:
             A("help_done", "Mark help given", fields=[note_field(False)])
         if role == "lead":
-            A("set_adviser", "Change adviser", fields=adviser_choice())
+            A("set_advisor", "Change advisor", fields=advisor_choice())
 
     elif stage == "use_case":
         so = c.get("signoff")
@@ -281,11 +290,11 @@ def actions_for(c: dict, actor: dict, ctx: dict) -> list[dict]:
                 A("withdraw_signoff", "Withdraw sign-off request", fields=[note_field(False)])
         elif mine or adv:
             if mine and not adv:
-                A("ask_adviser", "Ask adoption adviser", fields=ask_adviser_fields, confirmLabel="Send request", intro=ask_adviser_intro())
+                A("ask_advisor", "Ask adoption advisor", fields=ask_advisor_fields, confirmLabel="Send request", intro=ask_advisor_intro(), doneText=ask_advisor_done())
             if adv and help_open:
                 A("help_done", "Mark help given", fields=[note_field(False)])
             if role == "lead":
-                A("set_adviser", "Change adviser", fields=adviser_choice())
+                A("set_advisor", "Change advisor", fields=advisor_choice())
             sub = A("submit", "Submit for triage" if own == actor.get("id") else "Request owner sign-off", tone="primary", form=True)
             bl = training_blocks(ctx.get("training"), actor, R, ctx.get("now"))
             if bl:
@@ -339,15 +348,15 @@ def actions_for(c: dict, actor: dict, ctx: dict) -> list[dict]:
             intro = js_str(rdy["firm"]) + " of " + js_str(nq) + " needed reviewers hold this decision firm and nobody disagrees. Check each tab one last time, then confirm. Write the summary for the submitter yourself."
             d = rdy["dec"]
             if d == "approve" and tier == "critical":
-                A("panel_recommend", "Finalize: recommend approval to executives", tone="go", tabs=TAB_APPROVE, canDraft=True, intro=intro, fields=review_fields(True, "recommend"))
+                A("panel_recommend", "Finalize: recommend approval to the AI Governance Team", tone="go", tabs=TAB_APPROVE, canDraft=True, intro=intro, fields=review_fields(True, "recommend"))
             elif d == "approve":
                 A("panel_approve", "Finalize: approve for pilot", tone="go", tabs=TAB_APPROVE, canDraft=True, intro=intro, fields=review_fields(True, "panel"))
             elif d == "waive":
                 A("panel_waive", "Finalize: approve and waive pilot", tone="neutral", tabs=[["pilot", "Pilot waiver"] if t[0] == "pilot" else t for t in TAB_APPROVE],
                   canDraft=True, intro=intro, fields=review_fields(True, "waive"))
             elif d == "escalate":
-                A("panel_escalate", "Finalize: send to executives", tone="escalate", intro=intro + " The executives decide this case, with the full executive quorum. The tier does not change.",
-                  fields=[{"name": "note", "label": "Note for the executives (optional)", "type": "textarea", "required": False}])
+                A("panel_escalate", "Finalize: send to the AI Governance Team", tone="escalate", intro=intro + " The AI Governance Team decides this case, with its full quorum. The tier does not change.",
+                  fields=[{"name": "note", "label": "Note for the AI Governance Team (optional)", "type": "textarea", "required": False}])
             elif d == "remediate":
                 A("panel_remediate", "Finalize: remediate", tone="warn", fields=[{"name": "rationale", "label": "Summary for the submitter", "type": "textarea", "required": True}],
                   intro=intro + " " + back_intro())
@@ -383,11 +392,11 @@ def actions_for(c: dict, actor: dict, ctx: dict) -> list[dict]:
             nq = rev_need(c, R)
             rat = {"name": "rationale", "label": "Summary for the submitter", "type": "textarea", "required": True}
             A("rv_vote", "Change my decision" if truthy(rev_votes(c).get(actor["id"])) else "Record my decision", tone="primary", tabs=TAB_APPROVE,
-              defaultTab="notes", intro="Choose a decision and write your note. You can also change the approval terms on the other tabs. Every executive decides individually. Your decision stays open to change until the executives decide.",
+              defaultTab="notes", intro="Choose a decision and write your note. You can also change the approval terms on the other tabs. Every AI Governance Team member decides individually. Your decision stays open to change until the AI Governance Team decides.",
               fields=vote_fields())
             A("review_draft", "Save changes without deciding", inline=True, tabs=TAB_APPROVE, fields=review_fields(False, "exec"))
             if rdy and rdy["ok"]:
-                intro = js_str(rdy["firm"]) + " of " + js_str(nq) + " needed executives hold this decision firm and nobody disagrees. Check each tab one last time, then confirm. Write the summary for the submitter yourself."
+                intro = js_str(rdy["firm"]) + " of " + js_str(nq) + " needed AI Governance Team members hold this decision firm and nobody disagrees. Check each tab one last time, then confirm. Write the summary for the submitter yourself."
                 d = rdy["dec"]
                 if d == "approve":
                     A("exec_approve", "Finalize: approve for pilot", tone="go", tabs=TAB_APPROVE, canDraft=True, intro=intro, fields=review_fields(True, "exec"))
@@ -404,9 +413,9 @@ def actions_for(c: dict, actor: dict, ctx: dict) -> list[dict]:
                 if lean:
                     intro = 'Everyone left holds "' + opts[0]["l"] + '" and the deadline has passed, but not everyone is firm, so leanings now count as firm. Write the single summary for the submitter in the decision notes.'
                 else:
-                    intro = ("The executives disagree. Read every executive's decision and note in the list on this tab, choose how to resolve it, and write the single summary for the submitter in the decision notes. "
-                             + ("The executives split on the direction, so the case goes back to the submitter for remediation." if opts[0]["v"] == "remediate"
-                                else "The executives only differ on whether to run a pilot, so it goes to pilot."))
+                    intro = ("AI Governance Team members disagree. Read every member's decision and note in the list on this tab, choose how to resolve it, and write the single summary for the submitter in the decision notes. "
+                             + ("The members split on the direction, so the case goes back to the submitter for remediation." if opts[0]["v"] == "remediate"
+                                else "The members only differ on whether to run a pilot, so it goes to pilot."))
                 extra = ([{"name": "waiver", "label": "Reason for waiving the pilot", "type": "textarea", "required": False, "value": dval("waiver", "")}]
                          if any(o["v"] == "waive" for o in opts) else [])
                 extra += [npf] if any(o["v"] == "reject" for o in opts) else []
@@ -450,7 +459,7 @@ def actions_for(c: dict, actor: dict, ctx: dict) -> list[dict]:
         if truthy(closed) and truthy(closed.get("notPermitted")):
             if role == "lead":
                 A("allow_again", 'Remove "not permitted"', tone="warn",
-                  intro="This idea was marked not permitted. Removing the mark lets the submitter, the owner, an adviser or you return it to the suggestion box.",
+                  intro="This idea was marked not permitted. Removing the mark lets the submitter, the owner, an advisor or you return it to the suggestion box.",
                   fields=[note_field(True)])
         elif mine or actor.get("id") == owner_of(c) or role == "lead" or adv:
             A("reopen", "Return to the suggestion box", fields=[note_field(False)])
@@ -481,7 +490,7 @@ def actions_for(c: dict, actor: dict, ctx: dict) -> list[dict]:
     return out
 
 
-_LOG_INTRO = ("Enter the latest result for each KPI. The use case stays where it is. If a result passes its stop limit, the governance lead is "
+_LOG_INTRO = ("Enter the latest result for each KPI. The use case stays where it is. If a result passes its warning threshold, the governance lead is "
               "alerted and decides what happens next.")
 
 
@@ -514,8 +523,8 @@ def _lead_consult_actions(c: dict, R: dict, ctx: dict, A) -> None:
             "askedQ": k.get("question", UNDEF) if k else "", "responded": bool(k) and k.get("status") != "pending",
             "held": bool(k) and k.get("required") is not False, "qDefault": js_or(a.get("question"), ""),
         })
-    adviser = by_id(c.get("adviserId")) if truthy(c.get("adviserId")) else None
-    stk_people = with_role("stakeholder") + ([adviser] if adviser and adviser.get("role") == "adviser" else [])
+    advisor = by_id(c.get("advisorId")) if truthy(c.get("advisorId")) else None
+    stk_people = with_role("stakeholder") + ([advisor] if advisor and advisor.get("role") == "advisor" else [])
     stk = [opt_of(p) for p in stk_people if not duty_block(c, p["id"], "stakeholder")]
     pre = [o["v"] for o in sme_opts if not o["blocked"] and (o["asked"] or o["v"] in need)]
     pre_req = [o["v"] for o in sme_opts if not o["blocked"] and ((o["asked"] and o["held"]) or (o["v"] in need and need[o["v"]]["level"] == "required"))]

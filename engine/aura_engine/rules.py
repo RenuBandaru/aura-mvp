@@ -112,7 +112,8 @@ def norm_rules(r0):
             a["label"] = "Legal"
         r0["mig5"] = True
     for k in ("units", "consultAreas", "trainings"):
-        if not truthy(r0.get(k)):
+        # An empty list of units is a real answer (an organization not set up yet), so only a missing one is filled in.
+        if (r0.get(k) is None) if k == "units" else not truthy(r0.get(k)):
             r0[k] = default_rules()[k]
     if not truthy(r0.get("budget")):
         r0["budget"] = {"perUserMonthly": 200}

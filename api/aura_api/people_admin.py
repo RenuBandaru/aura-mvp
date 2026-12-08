@@ -26,7 +26,7 @@ from aura_engine.controls import parse_measures
 from aura_engine.forms import ONGOING_BASIS
 from aura_engine.rules import norm_rules
 
-from . import views
+from . import org, views
 from .store import Store, clock_ms
 
 ADMIN_ID = "p_admin"  # the demo admin is kept by every import and cannot be deleted
@@ -34,9 +34,9 @@ MAX_ERRORS = 15
 
 # Words people may write in the Role column, mapped to AURA's roles. Labels from ROLE_LABEL count too.
 ROLE_WORDS = {
-    "submitter": "submitter", "adviser": "adviser", "advisor": "adviser", "ai adviser": "adviser", "ai advisor": "adviser",
+    "submitter": "submitter", "advisor": "advisor", "adviser": "advisor", "ai advisor": "advisor", "ai adviser": "advisor",
     "lead": "lead", "governance lead": "lead", "panel": "panel", "panel reviewer": "panel", "reviewer": "panel",
-    "sme": "sme", "expert": "sme", "stakeholder": "stakeholder", "exec": "exec", "executive": "exec",
+    "sme": "sme", "expert": "sme", "stakeholder": "stakeholder", "exec": "exec", "executive": "exec", "ai governance team": "exec", "ai governance team member": "exec",
     "auditor": "auditor", "admin": "admin",
 }
 # Column headings accepted in the people CSV, mapped to fields.
@@ -46,8 +46,10 @@ PEOPLE_COLUMNS = {
     "title": "title", "job title": "title", "title or area": "title", "area": "title", "area covered": "title",
 }
 # Column headings accepted in the use case CSV. Besides the suggestion itself (ID, title, description,
-# submitter, unit), a row can fill fields of the use case form; risk answers, readiness and controls are
-# left to the form, where AURA explains each one.
+# submitter, unit), a row can fill fields of the use case form. Risk answers (one column per question,
+# headed by its short label or id) and claimed controls can be given too, for loading a prepared set of
+# scenarios; readiness checks are left to the form. Answer columns come from the rules in use (see
+# _answer_columns).
 CASE_COLUMNS = {
     "id": "id", "uc": "id", "uc id": "id", "use case id": "id", "ref": "id", "reference": "id",
     "title": "title", "heading": "title", "use case": "title", "name": "title", "description": "idea", "idea": "idea", "summary": "idea",
@@ -62,6 +64,7 @@ CASE_COLUMNS = {
     "data required": "dataRequired",
     "alternatives": "alternatives", "alternatives considered": "alternatives",
     "cost of doing nothing": "costOfNothing", "if not approved": "costOfNothing",
+    "cost and/or risk if not approved": "costOfNothing", "estimated annual benefit value (usd)": "valueUSD",
     "executive sponsor": "sponsor", "sponsor": "sponsor",
     "budget source": "budgetSource", "budget": "budgetSource",
     "expected value per year (usd)": "valueUSD", "expected value per year": "valueUSD", "value per year": "valueUSD",
@@ -73,14 +76,17 @@ CASE_COLUMNS = {
     "what it can do on its own": "autonomy", "autonomy": "autonomy",
     "owner": "owner", "owner email": "owner",
     "kpi": "kpiName", "kpi name": "kpiName", "better when": "kpiDir", "kpi better when": "kpiDir",
-    "target": "kpiTarget", "kpi target": "kpiTarget", "scale-up target": "kpiScaleUp", "kpi scale-up target": "kpiScaleUp",
-    "stop limit": "kpiStop", "kpi stop limit": "kpiStop",
+    "target": "kpiTarget", "kpi target": "kpiTarget", "pilot target": "kpiTarget", "kpi pilot target": "kpiTarget",
+    "scale-up target": "kpiScaleUp", "kpi scale-up target": "kpiScaleUp", "full target": "kpiScaleUp",
+    "full target (optional)": "kpiScaleUp", "kpi full target": "kpiScaleUp",
+    "warning threshold": "kpiStop", "kpi warning threshold": "kpiStop", "stop limit": "kpiStop", "kpi stop limit": "kpiStop",
+    "unit": "kpiUnit", "kpi unit": "kpiUnit",
 }
 TEXT_FIELDS = ("problem", "solution", "businessCase", "successMetric", "process", "users", "dataRequired", "alternatives",
                "costOfNothing", "sponsor", "budgetSource")
 MONEY_FIELDS = ("valueUSD", "costUSD", "ongoingCostUSD")
 OWNER_ROLES = ("submitter", "stakeholder", "exec")  # who the form lets you pick as owner
-KPI_KEYS = ("kpiName", "kpiDir", "kpiTarget", "kpiScaleUp", "kpiStop")
+KPI_KEYS = ("kpiName", "kpiUnit", "kpiDir", "kpiTarget", "kpiScaleUp", "kpiStop")
 
 PEOPLE_TEMPLATE = [
     ["Name", "Email", "Role", "Business unit", "Title or area"],
@@ -91,21 +97,21 @@ PEOPLE_TEMPLATE = [
 CASES_TEMPLATE = [
     ["ID", "Title", "Description", "Submitter email", "Business unit", "Owner email", "Executive sponsor",
      "Type of AI use case", "Who it reaches", "What it can do on its own", "Problem to solve", "Proposed solution",
-     "Business case", "Success metric", "Business process affected", "Who will use it", "Data required",
-     "Alternatives considered", "Cost of doing nothing", "Expected value per year (USD)", "One-time cost (USD)",
-     "Running cost (USD)", "Running cost is", "Budget source", "KPI name", "Better when", "Target", "Scale-up target",
-     "Stop limit"],
+     "Business case", "Success metric", "Business process affected", "Data required",
+     "Alternatives considered", "Cost and/or risk if not approved", "Estimated annual benefit value (USD)", "One-time cost (USD)",
+     "Running cost (USD)", "Running cost is", "Budget source", "KPI name", "Unit", "Better when", "Pilot target",
+     "Full target", "Warning threshold"],
     ["UC-90", "Example: draft maintenance summaries", "Summarize technician notes into a weekly report for the plant manager.",
      "alex.sample@example.com", "Plant operations and manufacturing", "alex.sample@example.com", "Example sponsor",
-     "Using an AI tool to analyze, write or research", "One site", "Gives advice only",
+     "Using an AI tool to analyze, write or research", "One department", "Gives advice only",
      "Weekly summaries take a supervisor about two hours.", "An approved AI assistant drafts the summary from the notes.",
      "Saves about 100 supervisor hours a year.", "Time to produce the weekly summary.", "Maintenance reporting",
-     "Maintenance supervisors", "Technician notes from the maintenance log", "Keep writing them by hand",
+     "Technician notes from the maintenance log", "Keep writing them by hand",
      "Supervisor time stays on reports", "12000", "0", "1200", "total, per year", "Operations budget",
-     "Minutes to produce the summary", "lower", "20", "10", "90"],
+     "Minutes to produce the summary", "", "lower", "20", "10", "90"],
     # A row with no ID and no title adds another KPI to the use case above it.
-    ["", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "",
-     "Edits needed per summary", "lower", "5", "", "15"],
+    ["", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "",
+     "Edits needed per summary", "Count", "lower", "5", "", "15"],
     ["", "Example: answer questions about product manuals"] + [""] * 27,
 ]
 CASE_ID = re.compile(r"^[A-Za-z0-9][A-Za-z0-9-]{0,19}$")
@@ -154,28 +160,15 @@ def _references(store: Store) -> dict[str, dict]:
         key = json.dumps(p["id"])
         r = {"cases": sum(1 for kind, t in texts if kind == "case" and key in t),
              "tools": sum(1 for kind, t in texts if kind == "tool" and key in t),
-             "rules": [u["label"] + " (business unit adviser)" for u in store.rules.get("units") or [] if u.get("adviserId") == p["id"]]
-             + [a["label"] + " (consult area)" for a in store.rules.get("consultAreas") or [] if a.get("personId") == p["id"]]}
+             "rules": [r["label"] + " (advisor)" for r in org.rows(store.org) if r["ownAdvisor"] and r["advisorId"] == p["id"]]
+             + [a["label"] + " (expert)" for a in store.rules.get("consultAreas") or [] if a.get("personId") == p["id"]]}
         out[p["id"]] = r
     return out
 
 
 def rule_gaps(store: Store) -> list[str]:
-    """Rules that name someone who is missing or no longer fits, so the admin can fix them in the Rules editor."""
-    ids = {p["id"]: p for p in store.people}
-    gaps = []
-    for u in store.rules.get("units") or []:
-        p = ids.get(u.get("adviserId"))
-        if not p or p["role"] not in ("adviser", "lead"):
-            gaps.append("Business unit \"" + u["label"] + "\" has no adviser in the people list. Pick one on Rules, Business units.")
-    for a in store.rules.get("consultAreas") or []:
-        if a.get("enabled") is False:
-            continue
-        if a.get("personId") not in ids:
-            gaps.append("Consult area \"" + a["label"] + "\" names someone who is not in the people list. Pick an expert on Rules, Consult areas.")
-    if not any(p["role"] == "lead" for p in store.people):
-        gaps.append("Nobody has the Governance lead role. AURA needs one to triage and chair the panel.")
-    return gaps
+    """What is left to finish setting up: advisors, experts and a governance lead (see org.setup_gaps)."""
+    return org.setup_gaps(store.org, store.rules, store.people)
 
 
 # ---- People page ----
@@ -364,6 +357,16 @@ def import_people(store: Store, pid: str, text: str, mode: str = "merge") -> dic
     return {"applied": True, "added": added, "updated": updated, "removed": len(removed), "ruleGaps": rule_gaps(store), "skippedColumns": skipped}
 
 
+def unique_labels(opts: list[dict]) -> list[str]:
+    """Option labels for an error message, listing each id once (old labels accepted on import are left out)."""
+    seen, out = set(), []
+    for o in opts:
+        if o["id"] not in seen:
+            seen.add(o["id"])
+            out.append(o["label"])
+    return out
+
+
 def _pick(text: str, options: list[dict]) -> str | None:
     """An option's id from its id or its label (any case); '' for blank; None when it matches nothing."""
     t = _norm(text).lower()
@@ -391,7 +394,7 @@ def _case_form(store: Store, raw: dict, problems: list[str]) -> dict:
             except ValueError:
                 problems.append("\"" + raw[k] + "\" is not an amount in dollars")
     picks = [("ucType", store.rules.get("ucTypes") or [], "Type of AI use case"),
-             ("scope", constants.SCOPE_OPTS, "Who it reaches"),
+             ("scope", constants.SCOPE_OPTS + [{"id": "team", "label": "One team"}, {"id": "site", "label": "One site"}], "Who it reaches"),
              ("autonomy", constants.AUTONOMY_OPTS, "What it can do on its own"),
              ("ongoingBasis", [{"id": k, "label": v} for k, v in ONGOING_BASIS.items()], "Running cost is")]
     for k, opts, label in picks:
@@ -400,7 +403,31 @@ def _case_form(store: Store, raw: dict, problems: list[str]) -> dict:
             if v:
                 form[k] = v
             else:
-                problems.append(label + " \"" + raw[k] + "\" is not one of: " + "; ".join(o["label"] for o in opts))
+                problems.append(label + " \"" + raw[k] + "\" is not one of: " + "; ".join(unique_labels(opts)))
+    answers = {}
+    for k, v in raw.items():
+        if not k.startswith("q:") or not v:
+            continue
+        q = next(x for x in store.rules["questions"] if x["id"] == k[2:])
+        opts = (q.get("options") or [{"id": "yes", "label": "Yes"}, {"id": "no", "label": "No"}]) + [{"id": "unknown", "label": "Not known"}]
+        a = _pick(v, opts)
+        if a:
+            answers[q["id"]] = {"yes": True, "no": False}.get(a, a) if q["type"] == "yesno" else a  # as the form stores them
+        else:
+            problems.append(q["short"] + " \"" + v + "\" is not one of: " + "; ".join(o["label"] for o in opts))
+    if answers:
+        form["answers"] = answers
+    if raw.get("controls"):
+        ids = []
+        for t in raw["controls"].split(";"):
+            t = _norm(t).lower()
+            c = next((x for x in store.rules["controls"] if t and t in (x["id"].lower(), str(x.get("short", "")).lower(), x["text"].lower())), None)
+            if c:
+                ids.append(c["id"])
+            elif t:
+                problems.append("\"" + _norm(t) + "\" is not one of the controls")
+        if ids:
+            form["controls"] = ids
     if raw.get("owner"):
         o = _find_person(store.people, raw["owner"])
         if not o:
@@ -410,6 +437,16 @@ def _case_form(store: Store, raw: dict, problems: list[str]) -> dict:
         else:
             form["owner"], form["ownerId"] = o["name"], o["id"]
     return form
+
+
+def _answer_columns(rules: dict) -> dict:
+    """Headings for risk answers (a question's short label, id or full wording) and claimed controls."""
+    cols = {"claimed controls": "controls", "controls": "controls", "controls claimed": "controls"}
+    for q in rules.get("questions") or []:
+        for h in (q["id"], q.get("short", ""), q.get("text", "")):
+            if h:
+                cols.setdefault(_norm(h).lower(), "q:" + q["id"])
+    return cols
 
 
 def _kpi(raw: dict, problems: list[str]) -> dict | None:
@@ -426,7 +463,8 @@ def _kpi(raw: dict, problems: list[str]) -> dict | None:
         return None
     try:
         m = parse_measures([{"name": raw["kpiName"], "dir": direction, "target": raw.get("kpiTarget", ""),
-                             "scaleUp": raw.get("kpiScaleUp", ""), "stop": raw.get("kpiStop", "")}], True)
+                             "scaleUp": raw.get("kpiScaleUp", ""), "stop": raw.get("kpiStop", ""),
+                             "unit": raw.get("kpiUnit", "")}], True)
     except EngineError as e:
         problems.append(e.message)
         return None
@@ -442,7 +480,7 @@ def import_cases(store: Store, pid: str, text: str, default_submitter: str | Non
     no ID and no title adds one more KPI to the use case above it. Nothing changes unless every row is valid.
     """
     _admin(pid)
-    rows, errors, skipped = _read_csv(text, CASE_COLUMNS)
+    rows, errors, skipped = _read_csv(text, {**CASE_COLUMNS, **_answer_columns(store.rules)})
     if not errors and not rows:
         errors.append("The file has headings but no use cases.")
     fallback = store.person(default_submitter) if default_submitter else None
@@ -548,3 +586,105 @@ def clear_samples(store: Store, pid: str) -> dict:
         store.log_admin(pid, "Removed " + str(n) + " use case(s) and every AI tool")
         store.save()
     return {"ok": True, "removed": n}
+
+
+# ---- Organization page: business units, departments, advisors and experts ----
+
+def _people_brief(store: Store) -> list[dict]:
+    return [{"id": p["id"], "name": p["name"], "email": p.get("email", ""), "role": p["role"], "title": p.get("title", "")}
+            for p in store.people if p["id"] != ADMIN_ID]
+
+
+def org_page(store: Store, pid: str) -> dict:
+    """The organization as the admin edits it, with the pick-list rows, people, consult areas and what is left to set up."""
+    _admin(pid)
+    used = {c.get("unitId") for c in store.cases} | {p.get("unit") for p in store.people}
+    areas = [{"id": a["id"], "label": a["label"], "enabled": a.get("enabled") is not False} for a in store.saved_rules.get("consultAreas") or []]
+    return {"org": json.loads(json.dumps(store.org)), "rows": [{**r, "used": r["id"] in used} for r in org.rows(store.org)], "people": _people_brief(store),
+            "areas": areas, "gaps": rule_gaps(store)}
+
+
+def _org_audit(store: Store, pid: str, action: str, note: str) -> None:
+    """Organization changes go in the audit log, under Organization."""
+    log = store.data["meta"].setdefault("orgAudit", [])
+    log.append({"ts": store.now(), "actor": pid, "auto": False, "action": action, "note": note, "from": "", "to": "", "tag": ""})
+
+
+def org_save(store: Store, pid: str, org0: dict) -> dict:
+    """Save the edited organization. Returns what changed and the people who became advisors of a row,
+    so the admin can choose whom to email a link to AURA."""
+    _admin(pid)
+    with store.lock:
+        old = store.org
+        new = org._clean(org0, store.people, old, store.cases)
+        changed = org.changes(old, new, store.people)
+        fresh = org.new_advisors(old, new)
+        store.data["org"] = new
+        if changed:
+            _org_audit(store, pid, "Organization changed", " ".join(changed))
+        store.save()
+    rows = org.rows(new)
+    by = {p["id"]: p for p in store.people}
+    return {"saved": True, "changes": changed, "gaps": rule_gaps(store),
+            "newAdvisors": [{"id": a, "name": by[a]["name"], "email": by[a].get("email", ""),
+                             "rows": [r["label"] for r in rows if r["advisorId"] == a]} for a in fresh if a in by]}
+
+
+def org_notify(store: Store, pid: str, person_ids) -> dict:
+    """Email the chosen new advisors a link to AURA and where to find their use cases (simulated, like every email here)."""
+    _admin(pid)
+    rows = org.rows(store.org)
+    with store.lock:
+        mails = store.data["meta"].setdefault("orgMail", [])
+        n = 0
+        for x in person_ids or []:
+            p = store.person(x)
+            mine = [r["label"] for r in rows if r["advisorId"] == x]
+            if not p or not mine:
+                continue
+            mails.append({"ts": store.now(), "n": len(mails), "to": [x], "subject": "You are an adoption advisor in AURA",
+                          "body": "You are now the adoption advisor for " + ", ".join(mine) + ". Sign in to AURA to see the ideas and "
+                                  "use cases from " + ("this area" if len(mine) == 1 else "these areas") + " in your queue.",
+                          "kind": "info", "auto": False})
+            n += 1
+        if n:
+            _org_audit(store, pid, "Advisors notified", str(n) + " new advisor(s) emailed a link to AURA.")
+        store.save()
+    return {"sent": n}
+
+
+def org_export(store: Store, pid: str) -> dict:
+    _admin(pid)
+    return org.export(store.org, store.saved_rules, store.people)
+
+
+def org_import(store: Store, pid: str, text) -> dict:
+    """Add an organization file to the current organization: missing people are added (matched by email),
+    units and departments are added or matched by name, and experts are set by consult area."""
+    _admin(pid)
+    o = org.read_file(text)
+    with store.lock:
+        taken = {p["id"] for p in store.people}
+        added: list[dict] = []
+
+        def new_person(name: str, email: str, title: str, role: str) -> dict:
+            p = {"id": _new_id(name, taken), "name": name, "email": email, "role": role, "title": title, "unit": ""}
+            taken.add(p["id"])
+            added.append(p)
+            return p
+
+        old = store.org
+        new, counts = org.import_into(old, store.people, o, new_person)
+        new = org._clean(new, store.people + added, old, store.cases)
+        store.people.extend(added)
+        store.activate()
+        changed = org.changes(old, new, store.people)
+        fresh = org.new_advisors(old, new)
+        store.data["org"] = new
+        _org_audit(store, pid, "Organization imported", " ".join(changed) or "No change.")
+        store.save()
+    by = {p["id"]: p for p in store.people}
+    rows = org.rows(new)
+    return {**counts, "gaps": rule_gaps(store),
+            "newAdvisors": [{"id": a, "name": by[a]["name"], "email": by[a].get("email", ""),
+                             "rows": [r["label"] for r in rows if r["advisorId"] == a]} for a in fresh if a in by]}

@@ -257,8 +257,8 @@ def test_review_rounds_are_kept_and_return_clears_votes():
 
 def test_conflicted_reviewer_cannot_vote_and_old_notes_read_as_leaning():
     c = fresh()
-    c["adviserId"] = "p_sam"
-    assert not has(c, "p_sam", "rv_vote"), "adviser can vote"
+    c["advisorId"] = "p_sam"
+    assert not has(c, "p_sam", "rv_vote"), "advisor can vote"
     d = fresh()
     d["panelNotes"] = [{"by": "p_naomi", "at": NOW, "lean": "approve", "text": "x"}]
     v = E.rev_votes(d)

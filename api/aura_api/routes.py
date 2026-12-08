@@ -34,11 +34,18 @@ except ``GET /api/bootstrap``)::
     POST /api/rules/check                        errors and warnings before saving {draft}
     POST /api/rules/whatif                       score imaginary answers under a draft {draft, input, rule?}
     GET  /api/rules/versions/{n}                 one saved version, to load into the draft
+    POST /api/rules/import                       read a rules file into a draft {json}; nothing is saved
     POST /api/rules/save                         save the draft as a new version {draft, reason, acceptWarnings}
     POST /api/rules/rescore                      re-score open cases under the saved rules (lead or admin)
     POST /api/admin/sweep                        reminder sweep (lead or admin)
     POST /api/admin/reset                        reset to the sample data (admin)
     POST /api/admin/tamper                       demo: alter one audit entry so Verify catches it (admin)
+    GET  /api/org                                the Organization page: units, departments, advisors, experts (admin)
+    POST /api/org/save                           save the organization {org}; returns new advisors to notify
+    POST /api/org/notify                         email chosen new advisors a link to AURA {personIds}
+    GET  /api/org/export                         the organization as a JSON file
+    POST /api/org/import                         add an organization file to the current one {json}
+    POST /api/admin/rules/reset                  replace the rules with the default rules, as a new version (admin)
     GET  /api/people                             the People page (admin)
     POST /api/people                             add or change a person {person}
     POST /api/people/{id}/delete                 delete a person no case or rule names
@@ -104,10 +111,17 @@ ROUTES = [
     ("POST", r"/api/rules/check", lambda st, pid, m, q, b: S.rules_check(st, pid, b.get("draft"))),
     ("POST", r"/api/rules/whatif", lambda st, pid, m, q, b: S.rules_what_if(st, pid, b)),
     ("GET", r"/api/rules/versions/(?P<n>\d+)", lambda st, pid, m, q, b: S.rules_version(st, pid, m["n"])),
+    ("POST", r"/api/rules/import", lambda st, pid, m, q, b: S.rules_import(st, pid, b.get("json"))),
     ("POST", r"/api/rules/save", lambda st, pid, m, q, b: S.save_rules(st, pid, b.get("draft"), b.get("reason"), bool(b.get("acceptWarnings")))),
     ("POST", r"/api/rules/rescore", lambda st, pid, m, q, b: S.rescore_open_cases(st, pid)),
     ("POST", r"/api/admin/sweep", lambda st, pid, m, q, b: S.reminder_sweep(st, pid)),
-    ("POST", r"/api/admin/reset", lambda st, pid, m, q, b: S.reset(st, pid)),
+    ("POST", r"/api/admin/reset", lambda st, pid, m, q, b: S.reset(st, pid, b.get("dataset") or "sample")),
+    ("POST", r"/api/admin/rules/reset", lambda st, pid, m, q, b: S.reset_rules(st, pid)),
+    ("GET", r"/api/org", lambda st, pid, m, q, b: P.org_page(st, pid)),
+    ("POST", r"/api/org/save", lambda st, pid, m, q, b: P.org_save(st, pid, b.get("org"))),
+    ("POST", r"/api/org/notify", lambda st, pid, m, q, b: P.org_notify(st, pid, b.get("personIds"))),
+    ("GET", r"/api/org/export", lambda st, pid, m, q, b: P.org_export(st, pid)),
+    ("POST", r"/api/org/import", lambda st, pid, m, q, b: P.org_import(st, pid, b.get("json"))),
     ("POST", r"/api/admin/tamper", lambda st, pid, m, q, b: S.tamper(st, pid)),
     ("GET", r"/api/people", lambda st, pid, m, q, b: P.people_page(st, pid)),
     ("POST", r"/api/people", lambda st, pid, m, q, b: P.save_person(st, pid, b.get("person"))),

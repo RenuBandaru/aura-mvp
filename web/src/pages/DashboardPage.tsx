@@ -71,7 +71,7 @@ export function DashboardPage() {
               </tr>))}
             </tbody></table></div>
             <p className="small muted" style={{ marginTop: 6 }}>Every alert is flagged on its case and waits in the governance lead's queue. Nothing is stopped automatically.</p>
-          </> : <p className="muted">No stop limits passed and no approvals expired.</p>}
+          </> : <p className="muted">No warning thresholds passed and no approvals expired.</p>}
         </div>
 
         <div className="card">

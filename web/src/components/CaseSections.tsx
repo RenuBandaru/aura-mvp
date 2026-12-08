@@ -9,8 +9,8 @@ import { get } from '../api';
 import { go, useApp } from '../state';
 import type { CaseDetail, Dict } from '../types';
 import { DAY, fdate, fdateShort, fdatetime, ago, money, nowMs, fdateY, tzName } from '../format';
-import { measuresText } from './MeasuresEditor';
-import { ALERT } from './bits';
+import { measuresText, withUnit } from './MeasuresEditor';
+import { ALERT, InfoTip } from './bits';
 
 const isBlank = (v: unknown) => v === '' || v == null || (typeof v === 'string' && !v.trim());
 const NP = () => <span className="muted">Not provided</span>;
@@ -86,7 +86,7 @@ export function UseCaseView({ d }: { d: CaseDetail }) {
   const { boot, name } = useApp();
   const c = d.case, f = c.form || {};
   if (c.stage === 'suggestion') return <div className="card"><h2>Use case details</h2><p style={{ whiteSpace: 'pre-wrap' }}>{c.idea}</p>
-    <p className="muted small" style={{ marginTop: 6 }}>This is still a suggestion. An adoption adviser or the submitter develops it into a use case.</p></div>;
+    <p className="muted small" style={{ marginTop: 6 }}>This is still a suggestion. An adoption advisor or the submitter develops it into a use case.</p></div>;
   const type = (boot.rules.ucTypes || []).find((t: Dict) => t.id === f.ucType);
   const early = c.stage === 'use_case';
   const last = (c.production?.biasReviews || []).slice(-1)[0];
@@ -97,7 +97,7 @@ export function UseCaseView({ d }: { d: CaseDetail }) {
           {c.toolId && <> · AI tool <a href={'#/tools/' + c.toolId}>{c.toolId}</a></>}</p>
         <dl className="dl">
           <dt>Type of AI use case</dt><dd>{type ? <span className="muted">{type.label}</span> : <NP />}</dd>
-          <D l="Problem" v={f.problem} /><D l="Proposed solution" v={f.solution} /><D l="Process" v={f.process} /><D l="Users" v={f.users} />
+          <D l="Problem" v={f.problem} /><D l="Proposed solution" v={f.solution} /><D l="Process" v={f.process} />{f.users ? <D l="Users" v={f.users} /> : null}
           <dt>Owner</dt><dd>{f.owner || (f.ownerId && name(f.ownerId)) || <NP />}{c.ownerAccepted ? <span className="muted small"> (signed off)</span>
             : c.signoff?.status === 'requested' ? <span className="muted small"> (awaiting sign-off)</span> : null}</dd>
           <D l="Sponsor" v={f.sponsor} />
@@ -106,7 +106,7 @@ export function UseCaseView({ d }: { d: CaseDetail }) {
         </dl>
       </div>
       <div className="card"><h2>Business value</h2>
-        <dl className="dl"><D l="Business case" v={f.businessCase} /><D l="Alternatives considered" v={f.alternatives} /><D l="If not approved" v={f.costOfNothing} /></dl>
+        <dl className="dl"><D l="Business case" v={f.businessCase} /><D l="Alternatives considered" v={f.alternatives} /><D l="Cost and/or risk if not approved" v={f.costOfNothing} /></dl>
         <RoiChart f={f} r={d.roi} />
         {d.budgetFlag && <p className="callout warn" style={{ marginTop: 8 }}>Running cost is {money(d.budgetFlag.amount)} per user per month, above the {money(d.budgetFlag.limit)} limit.</p>}
         <dl className="dl" style={{ marginTop: 12 }}><D l="Budget" v={f.budgetSource} /><D l="Success metric" v={f.successMetric} /></dl>
@@ -139,7 +139,7 @@ export function DataTab({ d }: { d: CaseDetail }) {
       <div>{d.answerRows.readiness.length ? d.answerRows.readiness.map(r => (
         <div key={r.id} className="rdrow"><span className={'rdbox ' + (r.value === true ? 'yes' : r.value === false ? 'no' : 'unk')}>
           {r.value === true ? 'Yes' : r.value === false ? 'No' : r.value === 'unknown' ? 'Not known' : '?'}</span>
-          <span>{r.text}{r.miss && <> <Miss /></>}</span></div>)) : <span className="muted">No checks.</span>}</div>
+          <span>{r.text} <InfoTip text={r.guidance} label={r.text} />{r.miss && <> <Miss /></>}</span></div>)) : <span className="muted">No checks.</span>}</div>
     </div>
   );
 }
@@ -234,7 +234,7 @@ export function Assessment({ d, editing }: { d: CaseDetail; editing?: boolean })
           <div className="ans"><span>Reach: who is affected</span><span>{label(boot.scopeOpts, f.scope)} {pts(R.scopePoints?.[f.scope] || 0)}</span></div>
           <div className="ans"><span>Autonomy: how much it acts on its own</span><span>{label(boot.autonomyOpts, f.autonomy)} {pts(R.autonomyPoints?.[f.autonomy] || 0)}</span></div></div></div>
         <div className="card"><h2>Risk answers</h2><div className="anslist">{d.answerRows.questions.length ? d.answerRows.questions.map(q => (
-          <div key={q.id} className="ans"><span>{q.label}</span><span>{q.value ? <>{q.value}{q.off && <span className="muted small"> (question now disabled)</span>}</>
+          <div key={q.id} className="ans"><span>{q.label} <InfoTip text={q.guidance} label={q.label} /></span><span>{q.value ? <>{q.value}{q.off && <span className="muted small"> (question now disabled)</span>}</>
             : q.miss ? <Miss gate={q.miss === 'gate'} /> : <span className="muted">Not answered</span>}</span></div>)) : <span className="muted">No questions.</span>}</div></div>
       </>}
     </>
@@ -284,7 +284,7 @@ export function ControlsEvidence({ d, onAddEvidence, onRemoveEvidence, onRemoveC
         {withheld ? `Credit is withheld on ${withheld} declined control${withheld > 1 ? 's' : ''}, so the remaining risk of ${c.scoring.residual} is higher. ` : ''}
         {unsupN ? `${unsupN} claimed control${unsupN > 1 ? 's have' : ' has'} neither a confirmation nor evidence. They earn credit, but the approver will see them as open items. ` : ''}
         {c.scoring ? '' : 'Confirmation requests can go out before submission. '}
-        A confirmer can respond at any time before approval. If they have not by the time of panel or executive review, it simply shows as pending. A claimed control earns its credit right away.
+        A confirmer can respond at any time before approval. If they have not by the time of panel or AI Governance Team review, it simply shows as pending. A claimed control earns its credit right away.
         A declined confirmation, where the confirmer actively disputes the control, removes the credit. A control with no confirmation and no evidence is flagged to the approver, who can approve anyway with a reason.
         Approval is never held up waiting for a confirmation.</p>
     </div>
@@ -301,9 +301,9 @@ async function openFile(fileId: string) {
 // ---- Approved terms tab ----
 
 const KpiTable = ({ ms }: { ms: Dict[] }) => (
-  <div className="tablewrap"><table><thead><tr><th>KPI</th><th>Better when</th><th className="num">Target</th><th className="num">Scale-up</th><th className="num">Stop limit</th></tr></thead>
-    <tbody>{ms.map((m, i) => <tr key={i}><td>{m.name}</td><td>{m.dir === 'higher' ? 'Higher' : 'Lower'}</td><td className="num">{m.target}</td>
-      <td className="num">{m.scaleUp == null || m.scaleUp === '' ? '-' : m.scaleUp}</td><td className="num">{m.stop}</td></tr>)}</tbody></table></div>
+  <div className="tablewrap"><table><thead><tr><th>KPI</th><th>Better when</th><th className="num">Pilot target</th><th className="num">Full target</th><th className="num">Warning threshold</th></tr></thead>
+    <tbody>{ms.map((m, i) => <tr key={i}><td>{m.name}</td><td>{m.dir === 'higher' ? 'Higher' : 'Lower'}</td><td className="num">{withUnit(m.target, m.unit)}</td>
+      <td className="num">{withUnit(m.scaleUp, m.unit)}</td><td className="num">{withUnit(m.stop, m.unit)}</td></tr>)}</tbody></table></div>
 );
 
 /** The KPIs with their latest result and status, the approved boundaries, and the results recorded. JavaScript measuresCard. */
@@ -319,10 +319,10 @@ export function KpiCard({ d, embed }: { d: CaseDetail; embed?: boolean }) {
   if (!kpiShown(d, embed)) return null;
   const title = <>{a ? 'Approved KPIs and boundaries' : 'Proposed KPIs'} {!a && <span className="chip">Awaiting the approver</span>}</>;
   const body = <>
-    <div className="tablewrap"><table><thead><tr><th>KPI</th><th>Direction</th><th className="num">Target</th><th className="num">Scale-up</th><th className="num">Stop limit</th><th className="num">Latest</th><th>Status</th></tr></thead><tbody>
+    <div className="tablewrap"><table><thead><tr><th>KPI</th><th>Direction</th><th className="num">Pilot target</th><th className="num">Full target</th><th className="num">Warning threshold</th><th className="num">Latest</th><th>Status</th></tr></thead><tbody>
       {k.rows.map((r, i) => <tr key={i}><td>{r.name}{r.edited && <> <span className="chip auto" title="The approver changed this from the submitter's proposal">Edited by approver</span></>}</td>
-        <td>{r.dir} is better</td><td className="num">{r.target}</td><td className="num">{r.scaleUp == null ? '-' : r.scaleUp}</td><td className="num">{r.stop}</td>
-        <td className="num">{r.value == null ? <span className="muted">No result yet</span> : r.value}</td>
+        <td>{r.dir} is better</td><td className="num">{withUnit(r.target, r.unit)}</td><td className="num">{withUnit(r.scaleUp, r.unit)}</td><td className="num">{withUnit(r.stop, r.unit)}</td>
+        <td className="num">{r.value == null ? <span className="muted">No result yet</span> : withUnit(r.value, r.unit)}</td>
         <td>{r.state && <span className={'chip ' + (r.state === 'stop' ? 'bad' : r.state === 'short' ? 'warn' : 'ok')}>{r.stateLabel}</span>}</td></tr>)}
     </tbody></table></div>
     {a ? <>
@@ -400,7 +400,7 @@ function ReviewStatus({ d }: { d: CaseDetail }) {
     <div className="card"><h2>Where the decision stands</h2>
       <p className="small" style={{ margin: '0 0 8px' }}><span className={'chip ' + rv.status.cls}>{rv.status.chip}</span> {rv.status.text}</p>
       {(rv.blockers?.texts || []).length > 0 && <div className="callout warn" style={{ marginBottom: 8 }}><b>Holding up firm decisions</b><span>{rv.blockers.texts.join(' ')}</span></div>}
-      <div className="tablewrap"><table><thead><tr><th>{X ? 'Executive' : 'Reviewer'}</th><th>Decision</th><th>Note</th></tr></thead><tbody>
+      <div className="tablewrap"><table><thead><tr><th>{X ? 'Member' : 'Reviewer'}</th><th>Decision</th><th>Note</th></tr></thead><tbody>
         {(rv.pool || []).map((pid: string) => {
           const v = rv.votes.find((x: Dict) => x.personId === pid), n = (c.panelNotes || []).find((m: Dict) => m.by === pid);
           return <tr key={pid}><td>{name(pid)}<div className="muted small">{person(pid)?.title}</div></td><td><DecChip v={v} labels={d.decLabels} /></td>
@@ -439,7 +439,7 @@ function Consultation({ d }: { d: CaseDetail }) {
   );
 }
 
-/** The one-page pack the executives decide from. JavaScript briefingHtml. */
+/** The one-page pack the AI Governance Team decide from. JavaScript briefingHtml. */
 export function Briefing({ c }: { c: Dict }) {
   if (!c.briefing) return null;
   const b = c.briefing.data;
@@ -470,7 +470,7 @@ export function Briefing({ c }: { c: Dict }) {
   );
 }
 
-const PANEL_DEC: Record<string, string> = { approve: 'Approved for pilot. ', 'approve-waive': 'Approved, pilot waived. ', recommend: 'Recommended approval to executives. ', escalate: 'Escalated to the executives. ' };
+const PANEL_DEC: Record<string, string> = { approve: 'Approved for pilot. ', 'approve-waive': 'Approved, pilot waived. ', recommend: 'Recommended approval to the AI Governance Team. ', escalate: 'Escalated to the AI Governance Team. ' };
 const EXEC_DEC: Record<string, string> = { approve: 'Approved for pilot', 'approve-waive': 'Approved, pilot waived', remediate: 'Sent back for remediation', reject: 'Rejected' };
 
 /** Owner sign-off, vetting, panel and executive decisions with their explanations. JavaScript decisionsHtml. */
@@ -480,15 +480,15 @@ function Decisions({ d }: { d: CaseDetail }) {
   const ov = (x: Dict) => {
     const who = [...new Set((x.contributors || []).map((y: Dict) => y.by))].map(id => name(id as string));
     return (who.length > 1 ? ' Draft prepared by: ' + who.join(', ') + '.' : '')
-      + ((x.overrides || []).length ? ` Accepted ${x.overrides.length} risk${x.overrides.length > 1 ? 's' : ''} as is: ${x.overrides.map((o: Dict) => o.label + ' (' + o.reason + ')').join('; ')}.` : '');
+      + ((x.overrides || []).length ? ` Accepted ${x.overrides.length} risk${x.overrides.length > 1 ? 's' : ''} as is: ${x.overrides.map((o: Dict) => o.label + ' (' + String(o.reason || '').replace(/\.+$/, '') + ')').join('; ')}.` : '');
   };
   const rows: [string, string, number, string, number?][] = [];
   if (c.ownerAccepted && c.signoff?.status === 'accepted') rows.push(['Owner sign-off', c.ownerAccepted.by, c.ownerAccepted.at, 'Accepted ownership and submitted for triage.']);
   if (c.vetting) rows.push(['Vetting', c.vetting.by, c.vetting.at, (c.vetting.raisedTo ? 'Raised tier to ' + boot.tierLabels[c.vetting.raisedTo] + '. ' : '') + (c.vetting.note || 'No note.'), c.vetting.rv]);
   if (c.panelDecision) { const p = c.panelDecision; rows.push(['Panel decision', p.by, p.at, (PANEL_DEC[p.decision] || '') + (p.rationale || '')
     + (p.how === 'deadlock' ? ' The reviewers disagreed, and ' + name(p.by) + ' broke the deadlock.' : p.how === 'quorum' ? ' Decided with fewer reviewers than the usual quorum, because the others abstained. The lead waived the quorum.' : '') + ov(p), p.rv]); }
-  if (c.execDecision) { const x = c.execDecision; rows.push(['Executive decision', x.by, x.at, (EXEC_DEC[x.decision] || x.decision) + '. ' + (x.rationale || '')
-    + (x.how === 'deadlock' ? ' A deadlock among the executives was broken by ' + name(x.by) + '.' : '') + ov(x), x.rv]); }
+  if (c.execDecision) { const x = c.execDecision; rows.push(['AI Governance Team decision', x.by, x.at, (EXEC_DEC[x.decision] || x.decision) + '. ' + (x.rationale || '')
+    + (x.how === 'deadlock' ? ' A deadlock in the AI Governance Team was broken by ' + name(x.by) + '.' : '') + ov(x), x.rv]); }
   return (
     <>
       {c.briefing && c.stage !== 'exec' && <Briefing c={c} />}
@@ -507,7 +507,7 @@ function ReviewHistory({ d }: { d: CaseDetail }) {
   return (
     <div className="card"><details open><summary><b>Review history</b> <span className="muted small">{rs.length} round{rs.length > 1 ? 's' : ''}</span></summary>
       {rs.map((r: Dict) => <div key={r.n} className="hround">
-        <h3>Round {r.n}: {r.kind === 'exec' ? 'executives' : 'panel'}, {fdate(r.at)}</h3>
+        <h3>Round {r.n}: {r.kind === 'exec' ? 'AI Governance Team' : 'panel'}, {fdate(r.at)}</h3>
         <p className="small"><b>{r.outcome}{how(r.how)}</b>{r.summary ? ' · ' + r.summary : ''} <span className="muted">({name(r.by)})</span></p>
         {r.votes && <>
           <div className="tablewrap"><table><thead><tr><th>Who</th><th>Decision</th><th>Note</th></tr></thead><tbody>

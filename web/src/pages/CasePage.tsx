@@ -19,8 +19,8 @@ import { MatchCard, matchTerms } from '../components/MatchCard';
 
 const IP_TEXT = 'All AI models, datasets and outputs this use case produces are to be treated as corporate intellectual property, as the AI governance policy requires.';
 const STEPS = ['suggestion', 'use_case', 'vetting', 'panel', 'exec', 'pilot', 'production'];
-const RET_FROM: Record<string, string> = { triage: 'triage', vetting: 'vetting', panel: 'the panel', exec: 'executives', monitoring: 'monitoring' };
-const CLOSED_FROM: Record<string, string> = { panel: 'panel', exec: 'executive', pilot: 'pilot review' };
+const RET_FROM: Record<string, string> = { triage: 'triage', vetting: 'vetting', panel: 'the panel', exec: 'the AI Governance Team', monitoring: 'monitoring' };
+const CLOSED_FROM: Record<string, string> = { panel: 'panel', exec: 'AI Governance Team', pilot: 'pilot review' };
 const FORM_ACTIONS = new Set(['submit', 'save_draft', 'signoff_accept']);
 
 export function CasePage({ id }: { id: string }) {
@@ -165,15 +165,15 @@ export function CasePage({ id }: { id: string }) {
             {c.returned.from === 'triage' ? <ReasonList text={c.returned.reason} /> : <span style={{ whiteSpace: 'pre-wrap' }}>{c.returned.reason}</span>}
             {c.returned.from === 'owner' && <span className="muted small">Update the draft and resubmit to the same owner.</span>}</div>}
           {c.stage === 'closed' && c.closed && <div className="callout bad"><b>{c.closed.notPermitted ? 'Closed and marked not permitted' : 'Closed with reason'} ({CLOSED_FROM[c.closed.from] || c.closed.from})</b><span>{c.closed.reason}</span>
-            <span className="muted small">{c.closed.notPermitted ? 'It cannot return to the suggestion box unless the governance lead removes the "not permitted" mark.' : 'The submitter, the owner, the governance lead or an adviser can return it to the suggestion box.'}</span></div>}
+            <span className="muted small">{c.closed.notPermitted ? 'It cannot return to the suggestion box unless the governance lead removes the "not permitted" mark.' : 'The submitter, the owner, the governance lead or an advisor can return it to the suggestion box.'}</span></div>}
           {c.signoff?.status === 'requested' && c.stage === 'use_case' && (me.id === c.signoff.ownerId
             ? <div className="callout"><b>{name(c.signoff.requestedBy)} asks you to sign off as owner</b><span>You can edit the draft below. Accepting submits it for triage and starts the review clock. Declining returns it to {name(c.submitterId)} with your reason, and the owner stays as you.</span></div>
             : <div className="callout"><b>Waiting for {name(c.signoff.ownerId)} to sign off</b><span>The draft is locked to the owner, who can edit it, accept it (which submits it for triage) or decline with a reason. The review clock has not started. {me.id === c.signoff.requestedBy || me.id === c.submitterId ? 'You can withdraw the request from the next-step panel.' : ''}</span></div>)}
           {d.budgetFlag && c.scoring && <div className="callout warn"><b>{ALERT} Budget scrutiny</b><span>The ongoing cost is {money(d.budgetFlag.amount)} per user per month, above the {money(d.budgetFlag.limit)} limit. This does not stop or score the case. Reviewers should confirm the budget ({c.form?.budgetSource || 'not named'}) and the return on investment with the owner.</span></div>}
-          {stops.map((r: Dict) => <div key={r.m.id || r.m.name} className="callout bad"><b>{ALERT} Stop limit passed: {r.m.name}</b>
-            <span>Latest result: <b>{r.value}</b> (recorded {fdateShort(r.at)}). Stop limit: <b>{r.m.stop}</b>. {r.m.dir === 'lower' ? 'Lower is better, so the result is above the limit.' : 'Higher is better, so the result is below the limit.'}</span>
+          {stops.map((r: Dict) => <div key={r.m.id || r.m.name} className="callout bad"><b>{ALERT} Warning threshold passed: {r.m.name}</b>
+            <span>Latest result: <b>{r.value}</b> (recorded {fdateShort(r.at)}). Warning threshold: <b>{r.m.stop}</b>. {r.m.dir === 'lower' ? 'Lower is better, so the result is above the limit.' : 'Higher is better, so the result is below the limit.'}</span>
             <span>The governance lead has been alerted. Nothing was stopped or sent back automatically: the lead decides whether to rework, reassess or reject.</span></div>)}
-          {d.row.acceptanceExpired && <div className="callout warn"><b>{ALERT} Acceptance expired</b><span>The approval was valid until {fdateY(c.acceptance?.validUntil)}. It is in the governance lead's queue to be renewed or reassessed. For a critical case the lead can take the decision to the executives.</span></div>}
+          {d.row.acceptanceExpired && <div className="callout warn"><b>{ALERT} Acceptance expired</b><span>The approval was valid until {fdateY(c.acceptance?.validUntil)}. It is in the governance lead's queue to be renewed or reassessed. For a critical case the lead can take the decision to the AI Governance Team.</span></div>}
           <div>
             <div className="tabs" role="tablist" aria-label="Use case sections">{tabs.map(([k, l]) => <button key={k} role="tab" aria-selected={k === cur} onClick={() => setTab(k)}>{l}</button>)}</div>
             <div className="stack">{tabs.find(t => t[0] === cur)?.[2]}</div>
@@ -189,16 +189,16 @@ export function CasePage({ id }: { id: string }) {
               {formActs.some(a => a.id === 'save_draft') && <button className="btn" onClick={() => formAction('save_draft')}>Save draft</button>}
             </div>}
             {buttons.length ? <div className="actions">{buttons.map(a => <div key={a.id}>
-              <button className={'btn ' + (a.tone === 'danger' ? 'stop' : a.tone || '')} aria-disabled={a.disabled || undefined} onClick={() => openAction(a)}>{a.id === 'ask_adviser' && HELP_ICO}{a.label}</button>
+              <button className={'btn ' + (a.tone === 'danger' ? 'stop' : a.tone || '')} aria-disabled={a.disabled || undefined} onClick={() => openAction(a)}>{a.id === 'ask_advisor' && HELP_ICO}{a.label}</button>
               {a.disabled && a.why && <p className="why">{a.why}</p>}
-              {a.id === 'ask_adviser' && (c.helpRequests || []).some((h: Dict) => h.status === 'open') && <p className="muted small">Help requested. Your adviser has it in their queue.</p>}</div>)}</div>
+              {a.id === 'ask_advisor' && (c.helpRequests || []).some((h: Dict) => h.status === 'open') && <p className="muted small">Help requested. Your advisor has it in their queue.</p>}</div>)}</div>
               : !formActs.length && <WaitingOn d={d} />}
           </div>
           <div className="card"><h2>Facts</h2><dl className="facts">
             <dt>Stage</dt><dd>{boot.stageLabels[c.stage]}</dd>
             <dt>Submitter</dt><dd>{name(c.submitterId)}</dd>
             {c.form?.ownerId && <><dt>Owner</dt><dd>{name(c.form.ownerId)}</dd></>}
-            {c.adviserId && <><dt>Adviser</dt><dd>{name(c.adviserId)}</dd></>}
+            {c.advisorId && <><dt>Advisor</dt><dd>{name(c.advisorId)}</dd></>}
             {c.dueAt && c.stage !== 'closed' && <><dt>Due</dt><dd>{fdateY(c.dueAt)}</dd></>}
             <dt>Logged</dt><dd>{fdateY(c.createdAt)}</dd>
             {d.waitingOn.length > 0 && <><dt>Waiting for</dt><dd className="small">{d.waitingOn.map(name).join(', ')}</dd></>}
@@ -230,7 +230,7 @@ export function CasePage({ id }: { id: string }) {
   );
 }
 
-/** Stage chevrons. Executive review shows only for Critical cases; a closed case ends in a red stage. JavaScript stepper. */
+/** Stage chevrons. AI Governance Team review shows only for Critical cases; a closed case ends in a red stage. JavaScript stepper. */
 function Stepper({ c }: { c: Dict }) {
   const { boot } = useApp();
   const showExec = c.tier === 'critical' || c.execDecision || c.stage === 'exec';
@@ -268,16 +268,16 @@ function WaitingOn({ d }: { d: CaseDetail }) {
   const sub = name(c.submitterId), own = name(c.form?.ownerId || c.submitterId), lead = boot.people.find(p => p.role === 'lead')?.name || '';
   const sw = ' Use the Viewing as menu at the top to switch to them.';
   let t: React.ReactNode;
-  if (c.stage === 'suggestion') t = <>This is a suggestion. Waiting for <b>{sub}</b> or an adoption adviser to develop it into a use case.</>;
+  if (c.stage === 'suggestion') t = <>This is a suggestion. Waiting for <b>{sub}</b> or an adoption advisor to develop it into a use case.</>;
   else if (c.stage === 'use_case') t = c.signoff?.status === 'requested' ? <>Waiting for <b>{own}</b> to sign off as owner, edit the draft and submit it for triage.</>
     : c.returned ? <>This case was returned{c.returned.from === 'triage' ? ' by triage' : c.returned.from === 'owner' ? ' by the owner' : ' for remediation'}. Waiting for <b>{sub}</b>, the submitter, to update the details and resubmit.</>
     : <>Still being drafted. Waiting for <b>{sub}</b> to complete the details and submit for triage.</>;
   else if (c.stage === 'vetting') t = <>Waiting for the governance lead (<b>{lead}</b>) to vet this case.</>;
   else if (c.stage === 'panel') t = 'Waiting for the standing panel to review it.';
-  else if (c.stage === 'exec') t = 'Waiting for the executives to decide.';
+  else if (c.stage === 'exec') t = 'Waiting for the AI Governance Team to decide.';
   else if (c.stage === 'pilot' || c.stage === 'production') t = <>Nothing is due from {me.name}. The governance lead (<b>{lead}</b>) handles reviews and measurements for this stage.</>;
   else if (c.stage === 'closed') t = c.closed?.notPermitted ? 'This case is closed and marked not permitted. It cannot return to the suggestion box unless the governance lead removes the mark.'
-    : <>This case is closed. <b>{sub}</b>, the owner, the governance lead or an adviser can return it to the suggestion box.</>;
+    : <>This case is closed. <b>{sub}</b>, the owner, the governance lead or an advisor can return it to the suggestion box.</>;
   else t = 'Nothing for ' + me.name + ' to do on this case.';
   return <p className="muted">{t}{['pilot', 'production', 'closed'].includes(c.stage) ? '' : sw}</p>;
 }

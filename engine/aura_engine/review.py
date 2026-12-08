@@ -4,7 +4,7 @@ How a review decides (B-56, B-61, B-69):
 
 * Each reviewer records a decision (approve, waive the pilot, remediate, reject, escalate,
   abstain, or "awaiting input"), either firm or leaning, with a note. Votes are stored in
-  ``c["votes"]`` for the panel and ``c["xvotes"]`` for the executives, keyed by person id.
+  ``c["votes"]`` for the panel and ``c["xvotes"]`` for the AI Governance Team, keyed by person id.
 * The case can be finalized when at least N reviewers (the quorum for the tier) hold the same
   firm decision and nobody holds a different one. Abstain and awaiting input never count.
 * Required expert consults that are still open, or not yet requested, block firm decisions.
@@ -21,14 +21,14 @@ import math
 
 from .audit import seal_audit
 from .constants import DAY, by_id, with_role
-from .consults import missing_required_consults
+from .consults import missing_required_consults, unassigned_required_consults
 from .controls import loose_threads, parse_measures, thread_sig
 from .errors import EngineError
-from .jsx import UNDEF, clone, date_string, js_json, js_or, js_str, nullish, to_num, truthy, unique
+from .jsx import UNDEF, clone, date_string, js_json, js_or, js_str, nullish, strip_end, to_num, truthy, unique
 from .people import duty_block
 
 DEC_LABEL = {"approve": "Approve for pilot", "waive": "Approve and waive pilot", "remediate": "Remediate", "reject": "Reject",
-             "escalate": "Send to executives", "abstain": "Abstain", "await": "Awaiting input"}
+             "escalate": "Send to the AI Governance Team", "abstain": "Abstain", "await": "Awaiting input"}
 # Decisions that can be held firm and so can finalize a case.
 FIRMABLE = ["approve", "waive", "remediate", "reject", "escalate"]
 
@@ -119,6 +119,10 @@ def rev_blockers(c: dict, rules: dict) -> dict:
     if missing:
         texts.append("A required consult has not been requested yet: " + ", ".join(missing) + ". The lead uses Consult experts first.")
     hard = list(texts)
+    unassigned = unassigned_required_consults(c, rules)
+    if unassigned:
+        texts.append("No expert is chosen yet for " + ", ".join(unassigned) + ", so " + ("this required consult does" if len(unassigned) == 1 else "these required consults do")
+                     + " not hold up the decision. The admin chooses experts on the Organization page.")
     if pool_short:
         texts.append("Only " + str(left) + " reviewer" + (" is" if left == 1 else "s are") + " available"
                      + (" (" + str(abst) + " abstained)" if abst else "") + " and this tier needs " + js_str(need) + ".")
@@ -129,7 +133,7 @@ def rev_blockers(c: dict, rules: dict) -> dict:
 
 TERM_LABEL = {"scope": "Pilot scope and conditions", "days": "Pilot review days", "waiver": "Reason for waiving the pilot",
               "limits": "Production controls and conditions", "validDays": "Approval validity", "prodDays": "Production review period",
-              "measures": "KPIs and stop limits", "overrides": "Accepted risks"}
+              "measures": "KPIs and warning thresholds", "overrides": "Accepted risks"}
 
 
 def term_defaults(c: dict, rules: dict) -> dict:
@@ -197,38 +201,43 @@ def open_unaccepted(c: dict, rules: dict) -> list[dict]:
     return out
 
 
+# The decision dialog tab where each missing term is filled in (see actions.TAB_APPROVE).
+_PILOT, _KPI, _PROD = "Pilot Conditions tab: ", "KPIs and Limits tab: ", "Production Conditions tab: "
+
+
 def terms_gaps(c: dict, rules: dict, dec) -> list[str]:
-    """What an approve or approve-and-waive still needs before anyone can hold it firm. JavaScript ``termsGaps``."""
+    """What an approve or approve-and-waive still needs before anyone can hold it firm, each starting with the
+    tab of the decision dialog where it is fixed. JavaScript ``termsGaps``."""
     g: list[str] = []
     if dec not in ("approve", "waive"):
         return g
     t = terms_now(c, rules)
     if dec == "approve":
         if not t["scope"]:
-            g.append(TERM_LABEL["scope"])
+            g.append(_PILOT + TERM_LABEL["scope"])
         if not (to_num(t["days"]) > 0):
-            g.append(TERM_LABEL["days"])
+            g.append(_PILOT + TERM_LABEL["days"])
     elif not t["waiver"]:
-        g.append(TERM_LABEL["waiver"])
+        g.append(_PILOT + TERM_LABEL["waiver"])
     dr = c.get("reviewDraft")
     draft_ms = ((dr.get("vals") or {}).get("measures") if truthy(dr) and truthy(dr.get("vals")) else None)
     try:
         ms = parse_measures(js_or(draft_ms, term_defaults(c, rules)["measures"]), True)
     except EngineError as e:
-        g.append("KPIs and stop limits (" + e.message + ")")
+        g.append(_KPI + "KPIs and warning thresholds (" + strip_end(e.message, r"\.") + ")")
         ms = None
     if ms is not None and not ms:
-        g.append("At least one KPI with a target and a stop limit")
+        g.append(_KPI + "At least one KPI with a pilot target and a warning threshold")
     if not t["limits"]:
-        g.append(TERM_LABEL["limits"])
+        g.append(_PROD + TERM_LABEL["limits"])
     if not (to_num(t["validDays"]) > 0):
-        g.append(TERM_LABEL["validDays"])
+        g.append(_PROD + TERM_LABEL["validDays"])
     max_days = rules["reviewMaxDays"].get(c.get("tier"), UNDEF)
     pd = to_num(t["prodDays"])
     if not (pd > 0) or (max_days is not UNDEF and pd > to_num(max_days)):
-        g.append(TERM_LABEL["prodDays"] + " (whole days, up to " + js_str(max_days) + ")")
+        g.append(_PROD + TERM_LABEL["prodDays"] + " (whole days, up to " + js_str(max_days) + ")")
     for x in open_unaccepted(c, rules):
-        g.append("Accept or resolve: " + js_str(x.get("label", UNDEF)))
+        g.append("Risks tab: accept or resolve " + js_str(x.get("label", UNDEF)))
     return g
 
 

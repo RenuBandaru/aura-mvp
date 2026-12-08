@@ -25,14 +25,14 @@ from .actions import actions_for
 from .audit import seal_audit
 from .constants import BIAS_OPTS, DAY, TIER_LABEL, by_id, lead_id, t_idx, with_role
 from .consults import consult_needs
-from .controls import (EVIDENCE_EXT, EVIDENCE_MAX, EVIDENCE_TYPES, MEAS_STATE, ctl_applies, loose_threads, measure_state, parse_measures,
+from .controls import (EVIDENCE_EXT, with_unit, EVIDENCE_MAX, EVIDENCE_TYPES, MEAS_STATE, ctl_applies, loose_threads, measure_state, parse_measures,
                        support_view, thread_sig)
 from .errors import EngineError
 from .forms import ONGOING_BASIS, budget_flag, changed_fields, form_diff, three_year_roi
 from .jsx import (UNDEF, clone, date_string, is_nan, js_json, js_or, js_round, js_str, nullish, num_or_zero, strip_end, text_or_blank,
                   to_locale, to_num, truthy, unique)
 from .matching import unclaimed_required
-from .people import OWNER_ROLES, assign_adviser, duty_block, owner_of, role_name, self_confirmed, sync_owner, training_blocks, training_msg
+from .people import OWNER_ROLES, assign_advisor, duty_block, owner_of, role_name, self_confirmed, sync_owner, training_blocks, training_msg
 from .review import (FIRMABLE, dec_label, deadlock_options, rev_blockers, rev_deadlock, rev_pool, rev_quorum_waivable, rev_ready, rev_votes,
                      remind_case, terms_diff, terms_gaps, terms_now, vote_key)
 from .triage import due_for, estimate_days, run_scoring, run_triage
@@ -121,14 +121,14 @@ class _Run:
     def mail(self, to, subject: str, body: str, kind: str = "", x=None, skip_actor: bool = False) -> None:
         """Queue an email in the outbox. JavaScript ``mail``.
 
-        Mail to the submitter is copied to the owner (if someone else) and the adviser. ``x`` holds
+        Mail to the submitter is copied to the owner (if someone else) and the advisor. ``x`` holds
         the parts of the rich email layout (banner, notes, button) and is stored as JSON text.
         """
         c = self.c
         base = _concat(to)
         extra = []
         if c.get("submitterId") in base:
-            ow, ad = owner_of(c), c.get("adviserId")
+            ow, ad = owner_of(c), c.get("advisorId")
             if truthy(ow) and ow != c.get("submitterId"):
                 extra.append(ow)
             if truthy(ad):
@@ -253,7 +253,7 @@ class _Run:
         """'Accepted 2 risks as is: ...' for the audit note. JavaScript ``ovNote``."""
         if not ov:
             return ""
-        return " Accepted " + str(len(ov)) + " risk" + ("s" if len(ov) > 1 else "") + " as is: " + "; ".join(js_str(o["label"]) + " (" + o["reason"] + ")" for o in ov) + "."
+        return " Accepted " + str(len(ov)) + " risk" + ("s" if len(ov) > 1 else "") + " as is: " + "; ".join(js_str(o["label"]) + " (" + strip_end(js_str(o["reason"]), r"\.") + ")" for o in ov) + "."
 
     def approval_notice(self, how: str, notes: str, ov: list[dict]) -> None:
         """One formal email at approval listing everything the submitter and owner have agreed to. JavaScript ``approvalNotice``."""
@@ -265,7 +265,7 @@ class _Run:
         lines.append("Time from submission to decision: " + took + ", over " + str(len(subs) or 1) + " review cycle" + ("s" if len(subs) > 1 else "") + ".")
         if notes:
             lines.append("Decision notes: " + notes)
-        lines.append("Accepted risks: " + ("; ".join(js_str(o["label"]) + " (" + o["reason"] + ")" for o in ov) if ov else "none."))
+        lines.append("Accepted risks: " + ("; ".join(js_str(o["label"]) + " (" + strip_end(js_str(o["reason"]), r"\.") + ")" for o in ov) if ov else "none."))
         pilot = c.get("pilot")
         if truthy(pilot) and truthy(pilot.get("waived")):
             lines.append("Pilot: waived. Reason: " + js_str(pilot.get("waiverReason", UNDEF)) + ".")
@@ -278,7 +278,7 @@ class _Run:
         prod = c.get("production")
         lines.append("Review cycle: every " + js_str(js_or(ac.get("prodReviewDays"), R["reviewCadenceDays"].get(c.get("tier"), UNDEF))) + " days in production"
                      + (". Next review: " + d(prod.get("nextReviewAt", UNDEF)) + "." if truthy(prod) else ", starting when it is promoted to production."))
-        kpis = "; ".join(m["name"] + " (target " + js_str(m.get("target", UNDEF)) + ", stop limit " + js_str(m.get("stop", UNDEF)) + ")" for m in js_or(ac.get("measures"), []))
+        kpis = "; ".join(m["name"] + " (pilot target " + with_unit(m.get("target", UNDEF), m.get("unit")) + ", warning threshold " + with_unit(m.get("stop", UNDEF), m.get("unit")) + ")" for m in js_or(ac.get("measures"), []))
         lines.append("KPIs: " + (kpis or "none."))
         sv = support_view(c, R)
         stl = {"confirmed": "confirmed", "evidence": "supported by evidence", "declined": "declined"}
@@ -313,7 +313,7 @@ class _Run:
         c, inp, R = self.c, self.inp, self.R
         ms = parse_measures(inp.get("measures"), True)
         if not ms:
-            raise EngineError("Record at least one KPI with a target and a stop limit.")
+            raise EngineError("Record at least one KPI with a pilot target and a warning threshold.")
         for i, m in enumerate(ms):
             m["id"] = "m" + str(i + 1)
         vd = js_round(to_num(inp.get("validDays", UNDEF)))
@@ -333,7 +333,7 @@ class _Run:
         return " Approved for " + js_str(vd) + " days, production review every " + js_str(pd) + " days, " + str(len(ms)) + " KPI" + ("s" if len(ms) > 1 else "") + "."
 
     def record_meas(self) -> str:
-        """Read typed KPI results (fields mv_<id>) onto the case, alert the lead past a stop limit, and return audit text. JavaScript ``recordMeas``."""
+        """Read typed KPI results (fields mv_<id>) onto the case, alert the lead past a warning threshold, and return audit text. JavaScript ``recordMeas``."""
         c = self.c
         ms = (c["acceptance"].get("measures") if truthy(c.get("acceptance")) else None) or []
         values, bits, stops = {}, [], []
@@ -346,15 +346,15 @@ class _Run:
             n = to_num(raw)
             values[m["id"]] = n
             st = measure_state(m, n)
-            bits.append(m["name"] + " " + js_str(n) + " (" + MEAS_STATE[st].lower() + ")")
+            bits.append(m["name"] + " " + with_unit(n, m.get("unit")) + " (" + MEAS_STATE[st].lower() + ")")
             if st == "stop":
                 stops.append(m["name"])
         if not bits:
             return ""
         c["measurements"] = js_or(c.get("measurements"), []) + [{"at": self.now, "by": self.actor["id"], "stage": c["stage"], "values": values}]
         if stops:
-            self.mail(self.lead["id"], "Stop limit passed: " + js_str(c.get("title", UNDEF)),
-                      "A KPI result passed its stop limit: " + ", ".join(stops) + ". Review the case and decide whether to rework, reassess or reject.", "alert")
+            self.mail(self.lead["id"], "Warning threshold passed: " + js_str(c.get("title", UNDEF)),
+                      "A KPI result passed its warning threshold: " + ", ".join(stops) + ". Review the case and decide whether to rework, reassess or reject.", "alert")
         return " Measured: " + "; ".join(bits) + "."
 
     def start_pilot(self, scope: str, days) -> None:
@@ -378,12 +378,12 @@ class _Run:
                   + '". If you were asked about other controls on this case, those requests are unchanged.', "notice")
 
     def sync_unit(self) -> None:
-        """If the form names a different business unit, change the adviser to match. JavaScript ``syncUnit``."""
+        """If the form names a different business unit, change the advisor to match. JavaScript ``syncUnit``."""
         c = self.c
         u = (c.get("form") or {}).get("unitId")
         if truthy(u) and u != c.get("unitId"):
-            assign_adviser(c, self.R, u)
-            self.log("Business unit changed", "The adviser is now " + by_id(c["adviserId"])["name"] + ".")
+            assign_advisor(c, self.R, u)
+            self.log("Business unit changed", "The advisor is now " + by_id(c["advisorId"])["name"] + ".")
 
     def build_atts(self) -> None:
         """Bring confirmation requests in line with the form: ask new confirmers, keep existing answers, retire the rest. JavaScript ``buildAtts``."""
@@ -555,7 +555,7 @@ class _Run:
         """Carry out a panel decision. The reviewers' votes are archived first so Review history keeps every round. JavaScript ``panelEnd``."""
         c, inp, now = self.c, self.inp, self.now
         if kind == "approve" and c.get("tier") == "critical":
-            kind = "recommend"  # on a Critical case the panel recommends and the executives decide
+            kind = "recommend"  # on a Critical case the panel recommends and the AI Governance Team decide
         self.need_in(kind, how)
         tx = self.how_txt(how)
         is_esc = kind == "escalate"
@@ -588,7 +588,7 @@ class _Run:
             self.close("panel", rat, "Panel decision: rejected" + (" (quorum waived)" if how == "quorum" else ""), tx)
 
     def panel_to_execs(self, is_esc: bool, how: str) -> None:
-        """The panel recommends approval (Critical cases) or escalates; the executives get a briefing pack. Part of JavaScript ``panelEnd``."""
+        """The panel recommends approval (Critical cases) or escalates; the AI Governance Team get a briefing pack. Part of JavaScript ``panelEnd``."""
         c, R, inp, now = self.c, self.R, self.inp, self.now
         rat = self.rat
         ovr = [] if is_esc else self.collect_overrides()
@@ -625,18 +625,18 @@ class _Run:
             "Proposed solution: " + js_str(js_or(form.get("solution"), "Not provided")),
             "Tier: " + js_str(TIER_LABEL.get(c.get("tier"), UNDEF)) + ". Inherent risk " + js_str(sc.get("inherent", UNDEF)) + ", residual " + js_str(sc.get("residual", UNDEF))
             + " after " + str(len(form.get("controls") or [])) + " controls.",
-            "Value and cost: Estimated annual value $" + to_locale(v) + " against one-time cost $" + to_locale(cost) + " and ongoing cost $" + to_locale(ongoing) + " "
+            "Value and cost: Estimated annual benefit value $" + to_locale(v) + " against one-time cost $" + to_locale(cost) + " and ongoing cost $" + to_locale(ongoing) + " "
             + ONGOING_BASIS.get(form.get("ongoingBasis"), "") + ", paid from " + js_str(js_or(form.get("budgetSource"), "an unnamed budget"))
             + (". Budget scrutiny applies: per-user cost is above $" + js_str(bf["limit"]) + " a month" if bf else "") + ".",
             "Minimum tier rules applied: " + ("; ".join(raised) or "none") + ".",
             "Expert responses: " + (experts or "none requested") + ".",
-            ("Panel escalation: the panel asks the executives to decide. " + js_str(rat2)) if is_esc else "Panel recommendation: approve for pilot. " + rat,
+            ("Panel escalation: the panel asks the AI Governance Team to decide. " + js_str(rat2)) if is_esc else "Panel recommendation: approve for pilot. " + rat,
         ]
         c["briefing"] = {"at": now, "data": bdata, "lines": lines}
-        self.log("Panel decision: escalated to the executives" if is_esc else "Panel decision: recommends approval", js_str(rat2) + self.ov_note(ovr) + self.how_txt(how),
+        self.log("Panel decision: escalated to the AI Governance Team" if is_esc else "Panel decision: recommends approval", js_str(rat2) + self.ov_note(ovr) + self.how_txt(how),
                  to="exec", due=due_for("exec", c.get("tier"), now, R), tag="recommend")
         c["readyBy"] = None
-        self.mail([p["id"] for p in with_role("exec")], "Executive decision needed: " + js_str(c.get("title", UNDEF)),
+        self.mail([p["id"] for p in with_role("exec")], "AI Governance Team decision needed: " + js_str(c.get("title", UNDEF)),
                   "A briefing pack is attached to the case. Decision due " + date_string(c["dueAt"]) + ".", "task")
 
     def exec_end(self, kind, how: str) -> None:
@@ -657,19 +657,19 @@ class _Run:
         if kind == "approve":
             self.start_pilot(js_str(inp.get("scope", UNDEF)).strip(), to_num(inp.get("days", UNDEF)))
             at = self.record_acceptance(c["pilot"]["scope"])
-            self.log("Executive decision: approved for pilot", rat + at + self.ov_note(ov) + tx, to="pilot", due=c["pilot"]["reviewDueAt"], tag="approve")
-            self.approval_notice("approved for pilot by the executives", rat, ov)
+            self.log("AI Governance Team decision: approved for pilot", rat + at + self.ov_note(ov) + tx, to="pilot", due=c["pilot"]["reviewDueAt"], tag="approve")
+            self.approval_notice("approved for pilot by the AI Governance Team", rat, ov)
         elif kind == "waive":
             c["pilot"] = {"waived": True, "waiverReason": js_str(inp.get("waiver", UNDEF)).strip()}
             at = self.record_acceptance("Production")
             self.to_production("Pilot waived")
-            self.log("Executive decision: approved, pilot waived", rat + " Waiver: " + c["pilot"]["waiverReason"] + at + self.ov_note(ov) + tx,
+            self.log("AI Governance Team decision: approved, pilot waived", rat + " Waiver: " + c["pilot"]["waiverReason"] + at + self.ov_note(ov) + tx,
                      to="production", due=c["production"]["nextReviewAt"], tag="waive")
-            self.approval_notice("approved by the executives with the pilot waived", rat, ov)
+            self.approval_notice("approved by the AI Governance Team with the pilot waived", rat, ov)
         elif kind == "remediate":
-            self.bounce("exec", rat, "Executive decision: remediate" + (" (deadlock broken)" if how == "deadlock" else ""), tx)
+            self.bounce("exec", rat, "AI Governance Team decision: remediate" + (" (deadlock broken)" if how == "deadlock" else ""), tx)
         else:
-            self.close("exec", rat, "Executive decision: rejected", tx)
+            self.close("exec", rat, "AI Governance Team decision: rejected", tx)
 
     # ------------------------------------------------------------------
     # The actions
@@ -699,13 +699,13 @@ class _Run:
 
     # ---- Suggestion and use case ----
 
-    def do_ask_adviser(self):
+    def do_ask_advisor(self):
         c = self.c
         gaps = [n["text"] for n in unclaimed_required(c.get("form") or {}, self.R)]
         h = {"id": "h" + str(len(c.get("helpRequests") or []) + 1), "by": self.actor["id"], "at": self.now, "message": text_or_blank(self.inp.get("message")),
              "controls": gaps, "status": "open"}
         c["helpRequests"] = js_or(c.get("helpRequests"), []) + [h]
-        ad = js_or(c.get("adviserId"), lead_id())
+        ad = js_or(c.get("advisorId"), lead_id())
         title = js_str(c.get("title", UNDEF))
         # This email has no rich layout, so unlike the others it has no "x" key at all.
         c["outbox"].append({"ts": self.now, "n": len(c["outbox"]), "to": [ad], "subject": "Help requested: " + title,
@@ -719,14 +719,14 @@ class _Run:
                 h["status"] = "done"
                 h["doneBy"] = self.actor["id"]
                 h["doneAt"] = self.now
-        self.log("Help given", js_or(self.note, "The adviser marked the help request done."))
+        self.log("Help given", js_or(self.note, "The advisor marked the help request done."))
 
-    def do_set_adviser(self):
-        adviser = self.inp.get("adviser")
-        self.c["adviserId"] = adviser
-        self.log("Adviser changed", by_id(adviser)["name"] + " is now the adoption adviser.")
-        if adviser != self.actor["id"]:
-            self.mail(adviser, "You are now the adviser: " + js_str(self.c.get("title", UNDEF)), self.actor["name"] + " named you the adoption adviser for this case.", "notice")
+    def do_set_advisor(self):
+        advisor = self.inp.get("advisor")
+        self.c["advisorId"] = advisor
+        self.log("Advisor changed", by_id(advisor)["name"] + " is now the adoption advisor.")
+        if advisor != self.actor["id"]:
+            self.mail(advisor, "You are now the advisor: " + js_str(self.c.get("title", UNDEF)), self.actor["name"] + " named you the adoption advisor for this case.", "notice")
 
     def do_develop(self):
         c = self.c
@@ -996,7 +996,9 @@ class _Run:
             if not q_for(pid):
                 raise EngineError("Add a question for " + by_id(pid)["name"] + ".")
             p = by_id(pid)
-            kind = "sme" if p["role"] == "sme" else "stakeholder"
+            # The expert linked to a consult area is asked as an expert whatever their role (an advisor or
+            # AI Governance Team member can also be the expert for an area).
+            kind = "sme" if p["role"] == "sme" or pid in area_by_pid else "stakeholder"
             req = pid in req_set
             c["consults"].append({"id": self.next_kid(), "kind": kind, "personId": pid,
                                   "areaId": area_by_pid[pid]["id"] if kind == "sme" and pid in area_by_pid else None, "question": q_for(pid),
@@ -1094,8 +1096,8 @@ class _Run:
         if text:
             c["panelNotes"].append({"by": self.actor["id"], "at": now, "lean": dec, "firm": firm, "text": text})
         what = ("abstained" if dec == "abstain" else "awaiting input" if dec == "await"
-                else ("firm " if firm else "leaning ") + dec_label(dec, c.get("tier"), c["stage"]).lower())
-        self.log(("Executive note: " if is_exec else "Panel note: ") + what, text)
+                else ("firm " if firm else "leaning ") + _lower_first(dec_label(dec, c.get("tier"), c["stage"])))
+        self.log(("AI Governance Team note: " if is_exec else "Panel note: ") + what, text)
         r1 = rev_ready(c, R)
         if r1 and r1["ok"]:
             c["readyBy"] = c["readyBy"] if was_ok and truthy(c.get("readyBy")) else {"by": self.actor["id"], "at": now, "declined": False}
@@ -1292,3 +1294,8 @@ class _Run:
                     self.mail([pid], "The input you waited for is in on " + c["id"],
                               'Everything you asked to wait for on "' + js_str(c.get("title", UNDEF)) + '" has come in. Please look at the case again and record your decision.', "task",
                               {"banner": ["ask", "The input you asked for has arrived", "Please look again and record your decision."], "button": "Open the case and decide", "only": 1})
+
+
+def _lower_first(label: str) -> str:
+    """A decision label in lower case for a log line, keeping the name "AI Governance Team" as written."""
+    return label.lower().replace("ai governance team", "AI Governance Team")

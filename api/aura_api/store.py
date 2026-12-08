@@ -22,11 +22,38 @@ from pathlib import Path
 
 import aura_engine as E
 
+from . import org
+
 
 def clock_ms() -> int:
     """The current time in milliseconds, or a fixed time from ``AURA_FIXED_NOW`` (used by the tests)."""
     fixed = os.environ.get("AURA_FIXED_NOW")
     return int(fixed) if fixed else int(time.time() * 1000)
+
+
+def migrate(v):
+    """Bring data saved by an older version up to date, in place. v1.0 spells "advisor" with an o:
+    ``adviserId`` keys become ``advisorId`` and the ``adviser`` role becomes ``advisor``. Audit text is
+    left alone so its hashes still verify."""
+    _migrate_renames(v)
+    if isinstance(v, dict) and isinstance(v.get("rules"), dict) and "org" not in v and "cases" in v:
+        # v1.0 keeps business units, advisors and experts in the organization, not in the rules.
+        v["org"] = org.from_rules(v["rules"])
+        v["rules"] = org.strip_org(v["rules"])
+    return v
+
+
+def _migrate_renames(v):
+    if isinstance(v, list):
+        for x in v:
+            _migrate_renames(x)
+    elif isinstance(v, dict):
+        if "adviserId" in v:
+            v["advisorId"] = v.pop("adviserId")
+        if v.get("role") == "adviser":
+            v["role"] = "advisor"
+        for x in v.values():
+            _migrate_renames(x)
 
 
 class Store:
@@ -37,7 +64,7 @@ class Store:
         self.lock = threading.RLock()
         self.data: dict = {}
         if self.path and self.path.exists():
-            self.data = json.loads(self.path.read_text(encoding="utf-8"))
+            self.data = migrate(json.loads(self.path.read_text(encoding="utf-8")))
             self.data.setdefault("people", E.sample_people())  # files saved before people were editable
             self.activate()
         else:
@@ -49,9 +76,14 @@ class Store:
         """Start again from the sample data, built at the current time so due dates look natural."""
         with self.lock:
             people = E.sample_people()
+            for p in people:  # invented addresses, so an exported organization can be imported again
+                if not p.get("email") and p["id"] != "p_admin":
+                    p["email"] = ".".join(p["name"].lower().split()) + "@example.com"
             E.use_people(people)  # the seed is built from the sample people
             self.data = E.build_seed(clock_ms())
             self.data["people"] = people
+            self.data["org"] = org.from_rules(self.data["rules"])
+            self.data["rules"] = org.strip_org(self.data["rules"])
             self.save()
 
     def activate(self) -> None:
@@ -61,7 +93,7 @@ class Store:
     def replace_all(self, data: dict) -> None:
         """Swap in a whole data set (a restored backup) and save it."""
         with self.lock:
-            self.data = data
+            self.data = migrate(data)
             self.activate()
             self.save()
 
@@ -84,7 +116,17 @@ class Store:
 
     @property
     def rules(self) -> dict:
+        """The rules the engine works with: the saved rules plus the organization (units, advisors, experts)."""
+        return org.merged_rules(self.data["rules"], self.org)
+
+    @property
+    def saved_rules(self) -> dict:
+        """The saved rules alone, as versioned and exported."""
         return self.data["rules"]
+
+    @property
+    def org(self) -> dict:
+        return self.data.setdefault("org", org.blank())
 
     def ctx(self, now: int | None = None) -> dict:
         """The context the engine needs for every call."""

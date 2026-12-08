@@ -26,11 +26,11 @@ TIER_LABEL = {"low": "Low", "moderate": "Moderate", "high": "High", "critical": 
 STAGES = ["suggestion", "use_case", "vetting", "panel", "exec", "pilot", "production", "closed"]
 STAGE_LABEL = {
     "suggestion": "Suggestion", "use_case": "Use case", "vetting": "Vetting", "panel": "Panel review",
-    "exec": "Executive review", "pilot": "Pilot", "production": "Production", "closed": "Closed",
+    "exec": "AI Governance Team review", "pilot": "Pilot", "production": "Production", "closed": "Closed",
 }
 ROLE_LABEL = {
-    "submitter": "Submitter", "adviser": "Adoption adviser", "lead": "Governance lead", "panel": "Panel reviewer",
-    "sme": "Subject matter expert", "stakeholder": "Process stakeholder", "exec": "Executive",
+    "submitter": "Submitter", "advisor": "Adoption advisor", "lead": "Governance lead", "panel": "Panel reviewer",
+    "sme": "Subject matter expert", "stakeholder": "Process stakeholder", "exec": "AI Governance Team member",
     "auditor": "Auditor (read-only)", "admin": "Demo admin",
 }
 
@@ -44,7 +44,7 @@ PEOPLE = [
     _p("p_dana", "u_ops", "Dana Whitfield", "submitter", "Plant operations"),
     _p("p_marcus", "u_eng", "Marcus Lee", "submitter", "Product engineering"),
     _p("p_priya", "u_cs", "Priya Nair", "submitter", "Customer service"),
-    _p("p_jordan", "u_corp", "Jordan Ellis", "adviser", "AI adoption team"),
+    _p("p_jordan", "u_corp", "Jordan Ellis", "advisor", "AI adoption team"),
     _p("p_elena", "u_legal", "Elena Duarte", "lead", "Governance lead, panel chair"),
     _p("p_sam", "u_corp", "Sam Okafor", "panel", "Panel reviewer, finance"),
     _p("p_naomi", "u_corp", "Naomi Park", "panel", "Panel reviewer, IT"),
@@ -59,8 +59,8 @@ PEOPLE = [
     _p("p_ines", "u_eng", "Ines Alvarez", "exec", "Chief technology officer"),
     _p("p_auditor", "u_legal", "Rhea Callahan", "auditor", "Internal audit, read-only"),
     _p("p_admin", "u_corp", "Demo admin", "admin", "Manages rules and sample data"),
-    _p("p_noor", "u_eng", "Noor Haddad", "adviser", "AI adoption team"),
-    _p("p_grant", "u_cs", "Grant Mercer", "adviser", "AI adoption team"),
+    _p("p_noor", "u_eng", "Noor Haddad", "advisor", "AI adoption team"),
+    _p("p_grant", "u_cs", "Grant Mercer", "advisor", "AI adoption team"),
     _p("p_mei", "u_corp", "Mei Lin", "sme", "IT standards"),
     _p("p_omar", "u_corp", "Omar Reyes", "sme", "Data steward"),
     _p("p_mina", "u_eng", "Mina Kowalski", "sme", "AI safety"),
@@ -131,8 +131,12 @@ BIAS_OPTS = [
 YN_OPTS = [{"id": "yes", "label": "Yes"}, {"id": "no", "label": "No"}]
 UNKNOWN_OPT = {"id": "unknown", "label": "Not known"}
 SCOPE_OPTS = [
-    {"id": "team", "label": "One team"}, {"id": "site", "label": "One site"},
-    {"id": "company", "label": "Whole company"}, {"id": "customer", "label": "Customers or the public"},
+    {"id": "team", "label": "One department", "help": "One department within a business unit."},
+    {"id": "site", "label": "Several departments, or an entire business unit",
+     "help": "More than one department, or all of one business unit."},
+    {"id": "company", "label": "Whole company", "help": "The whole company, including every business unit."},
+    {"id": "customer", "label": "Customers or the public",
+     "help": "Customers, installers, the public, or anyone outside the company."},
 ]
 AUTONOMY_OPTS = [
     {"id": "advice", "label": "Gives advice only"}, {"id": "assist", "label": "Assists a person who decides"},

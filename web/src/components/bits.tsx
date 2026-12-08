@@ -1,7 +1,7 @@
 // Small display pieces shared by many pages: tier gauges, due chips, warning chips, the case table,
 // the page heading, a full-screen dialog backdrop (whose dialogs drag by their title bar) and a data loader.
 
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { useApp } from '../state';
 import type { CaseRow } from '../types';
@@ -16,7 +16,7 @@ export const TierChip = ({ tier, label }: { tier?: string; label?: string }) =>
 /** The filled warning triangle build 27 puts before alerts (its ALERT). */
 export const ALERT = <svg className="ico" viewBox="0 0 16 16" width="14" height="14" aria-hidden="true"><path d="M8 1.6 15.2 14H0.8z" fill="currentColor" /><path d="M8 6.2v3.8M8 11.7v.5" stroke="var(--surface)" strokeWidth="1.7" strokeLinecap="round" /></svg>;
 
-/** The question-mark circle on the "Ask adviser" button (build 27's HELP_ICO). */
+/** The question-mark circle on the "Ask advisor" button (build 27's HELP_ICO). */
 export const HELP_ICO = <svg className="hlp" aria-hidden="true" width="16" height="16" viewBox="0 0 16 16"><circle cx="8" cy="8" r="7" fill="none" stroke="currentColor" strokeWidth="1.5" /><path d="M6 6.2a2 2 0 1 1 3 1.7c-.7.4-1 .8-1 1.6" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" /><circle cx="8" cy="11.8" r=".9" fill="currentColor" /></svg>;
 
 /** The case-page and queue gauge: "Risk tier", four segments filled up to the tier, and its name. JavaScript tierMeter. */
@@ -65,7 +65,7 @@ export function DueCell({ row }: { row: CaseRow }) {
 /** Kept for pages that only need a plain due text. */
 export const DueText = DueCell;
 
-/** The warning chips build 27 shows on lists: missing answers, guardrails, stop limits, sign-off, budget. JavaScript gapChip and flagChips. */
+/** The warning chips build 27 shows on lists: missing answers, guardrails, warning thresholds, sign-off, budget. JavaScript gapChip and flagChips. */
 export function GapChips({ row }: { row: CaseRow }) {
   const g = row.gaps;
   return (
@@ -74,7 +74,7 @@ export function GapChips({ row }: { row: CaseRow }) {
       {g.newStops > 0 && <> <span className="chip bad" title="A guardrail now applies to this case">{ALERT} Guardrail applies</span></>}
       {g.other > 0 && <> <span className="chip warn" title="Some answers are missing, so the tier may be understated">{ALERT} Missing{g.other > 1 ? ` (${g.other})` : ''}</span></>}
       {row.awaitingSignoff && <> <span className="chip warn" title="The owner has to accept before it is submitted">Awaiting owner sign-off</span></>}
-      {row.stopFlags.length > 0 && <> <span className="chip bad" title="A KPI has passed its stop limit">{ALERT} Stop limit passed</span></>}
+      {row.stopFlags.length > 0 && <> <span className="chip bad" title="A KPI has passed its warning threshold">{ALERT} Warning threshold passed</span></>}
       {row.acceptanceExpired && <> <span className="chip warn" title="The approval period has ended">Acceptance expired</span></>}
       {row.notPermitted && <> <span className="chip bad" title="Rejected and marked not permitted">Not permitted</span></>}
       {row.budget && <> <span className="chip warn" title="Ongoing cost per user is above the limit">Budget scrutiny</span></>}
@@ -168,4 +168,35 @@ export function useLoad<T>(loader: () => Promise<T>, deps: unknown[]): { data: T
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [...deps, n]);
   return { data, error, reload: () => setN(x => x + 1) };
+}
+
+/** An info icon that opens a short note on hover or click. It stays open until the person clicks elsewhere
+ *  or presses Escape. Used for the guidance behind each risk question and data readiness check. */
+export function InfoTip({ text, label }: { text?: string; label?: string }) {
+  const [open, setOpen] = useState(false);
+  const [pinned, setPinned] = useState(false);
+  const ref = useRef<HTMLSpanElement>(null);
+  useEffect(() => {
+    if (!open) return;
+    const away = (e: MouseEvent) => { if (ref.current && !ref.current.contains(e.target as Node)) { setOpen(false); setPinned(false); } };
+    const esc = (e: KeyboardEvent) => { if (e.key === 'Escape') { setOpen(false); setPinned(false); } };
+    document.addEventListener('mousedown', away); document.addEventListener('keydown', esc);
+    return () => { document.removeEventListener('mousedown', away); document.removeEventListener('keydown', esc); };
+  }, [open]);
+  if (!text) return null;
+  return <span className="infotip" ref={ref} onMouseEnter={() => setOpen(true)} onMouseLeave={() => { if (!pinned) setOpen(false); }}>
+    <button type="button" className="infobtn" aria-label={'About this question' + (label ? ': ' + label : '')} aria-expanded={open}
+      onClick={e => { e.preventDefault(); setPinned(!pinned || !open); setOpen(!pinned || !open); }}>i</button>
+    {open && <span className="infopop" role="note">{text}</span>}
+  </span>;
+}
+
+/** Who will receive an idea from this business unit or department: the advisor's name and email. */
+export function AdvisorNote({ unitId }: { unitId?: string }) {
+  const { boot } = useApp();
+  const row = (boot.rules.units || []).find((u: { id: string }) => u.id === unitId) as { advisorId?: string } | undefined;
+  const p = boot.people.find(x => x.id === row?.advisorId);
+  if (!unitId) return null;
+  return <span className="advnote small">{p ? <>Your adoption advisor: <b>{p.name}</b>{p.email ? <> &middot; <a href={'mailto:' + p.email}>{p.email}</a></> : null}</>
+    : <>No adoption advisor is set for this one yet, so the governance lead receives it.</>}</span>;
 }

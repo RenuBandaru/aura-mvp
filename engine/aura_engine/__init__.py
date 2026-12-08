@@ -27,7 +27,7 @@ from .forms import (blank_form, budget_flag, form_diff, form_diff_names, new_cas
                     three_year_roi)
 from .jsx import clone, js_json
 from .matching import control_needs, form_gaps, unclaimed_required
-from .people import (assign_adviser, duty_block, match_catalog, self_confirmed, training_blocks,
+from .people import (assign_advisor, duty_block, match_catalog, self_confirmed, training_blocks,
                      training_state)
 from .perform import perform
 from .review import (deadlock_options, open_unaccepted, remind_case, rev_blockers, rev_deadlock,

@@ -35,9 +35,9 @@ ONGOING_BASIS = {"total_year": "total, per year", "per_user_month": "per user, p
 DIFF_LABEL = {
     "ucType": "Type of AI use case", "problem": "Problem", "solution": "Proposed solution", "businessCase": "Business case",
     "successMetric": "Success metric", "dataRequired": "Data required", "process": "Process", "users": "Users",
-    "sponsor": "Sponsor", "valueUSD": "Annual value", "costUSD": "One-time cost", "scope": "Reach", "autonomy": "Autonomy",
+    "sponsor": "Sponsor", "valueUSD": "Annual benefit value", "costUSD": "One-time cost", "scope": "Reach", "autonomy": "Autonomy",
     "ongoingCostUSD": "Ongoing cost", "ongoingBasis": "Ongoing cost basis", "budgetSource": "Budget source",
-    "alternatives": "Alternatives considered", "costOfNothing": "Cost of doing nothing", "measures": "KPIs",
+    "alternatives": "Alternatives considered", "costOfNothing": "Cost and/or risk if not approved", "measures": "KPIs",
     "answers": "Risk answers", "readiness": "Data readiness answers", "controls": "Controls", "attesters": "Attesters",
     "evidence": "Evidence",
 }

@@ -47,7 +47,7 @@ def run_triage(form: dict, r0) -> dict:
     if need_att:
         missing.append("someone to confirm: " + ", ".join(need_att))
     if not (form.get("measures") or []):
-        missing.append("at least one KPI with a target and a stop limit")
+        missing.append("at least one KPI with a pilot target and a warning threshold")
     if g["questions"]:
         missing.append(_plural(len(g["questions"]), "risk question") + " unanswered")
     if g["readiness"]:

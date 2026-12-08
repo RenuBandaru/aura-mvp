@@ -4,7 +4,7 @@
 
 export type Dict = Record<string, any>;
 
-export interface Person { id: string; name: string; role: string; roleLabel: string; title: string; unit: string }
+export interface Person { id: string; name: string; role: string; roleLabel: string; title: string; unit: string; email?: string }
 
 export interface Bootstrap {
   people: Person[];
@@ -15,7 +15,7 @@ export interface Bootstrap {
   stages: string[];
   formFields: { k: string; label: string }[];
   toolStatus: Record<string, string>;
-  scopeOpts: { id: string; label: string }[];
+  scopeOpts: { id: string; label: string; help?: string }[];
   autonomyOpts: { id: string; label: string }[];
   ongoingBasis: Record<string, string>;
   ctlStatus: Record<string, string>;
@@ -53,6 +53,8 @@ export interface Action {
   tabs?: [string, string][];
   defaultTab?: string;
   confirmLabel?: string;
+  /** The confirmation shown after the action succeeds, when it says more than "Done". */
+  doneText?: string;
   disabled?: boolean;
   why?: string;
   blockedMsg?: string;
@@ -60,7 +62,7 @@ export interface Action {
 }
 
 export interface CaseRow {
-  id: string; title: string; submitterId: string; ownerId?: string; adviserId?: string;
+  id: string; title: string; submitterId: string; ownerId?: string; advisorId?: string;
   stage: string; stageLabel: string; tier?: string; tierLabel: string; returned: boolean;
   dueAt?: number; late: boolean; stageSince?: number;
   gaps: { gates: number; newStops: number; other: number };
@@ -92,8 +94,8 @@ export interface CaseDetail {
   /** Data readiness: checks met, of, needed, ok. */
   ready: { count: number; of: number; need: number; ok: boolean };
   /** Risk and readiness answers in words, with Missing marks once the case is scored. */
-  answerRows: { questions: { id: string; label: string; value: string | null; off: boolean; miss: 'gate' | 'any' | null }[];
-    readiness: { id: string; text: string; value: boolean | 'unknown' | null; miss: boolean }[] };
+  answerRows: { questions: { id: string; label: string; guidance?: string; value: string | null; off: boolean; miss: 'gate' | 'any' | null }[];
+    readiness: { id: string; text: string; guidance?: string; value: boolean | 'unknown' | null; miss: boolean }[] };
   gapLists: { gates: string[]; other: string[]; newStops: string[] };
   kpis: { rows: Dict[]; history: { at: number; by: string; text: string }[]; approved: boolean; proposed: Dict[]; proposedDiffers: boolean };
   rulesVersion: number;

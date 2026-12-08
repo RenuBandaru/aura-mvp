@@ -50,7 +50,8 @@ export function RuleItemEditor({ target, draft, info, labels, onApplied, onClose
           {k === 'question' && <QuestionFields q={item} set={set} qi={info.questions?.[item.id]} isNew={target.isNew} sources={info.sources} />}
           {k === 'rule' && <RuleFields r={item} set={set} draft={draft} labels={labels} sources={info.sources} isNew={target.isNew} />}
           {k === 'control' && <ControlFields c={item} set={set} sources={info.sources} />}
-          {k === 'readiness' && <div className="field"><label htmlFor="ed_rd">Check</label><input id="ed_rd" type="text" value={item.text || ''} onChange={e => set('text', e.target.value)} /></div>}
+          {k === 'readiness' && <><div className="field"><label htmlFor="ed_rd">Check</label><input id="ed_rd" type="text" value={item.text || ''} onChange={e => set('text', e.target.value)} /></div>
+            <GuidanceField value={item.guidance} onChange={v => set('guidance', v)} /></>}
           {k === 'trigger' && <TriggerFields t={item} set={set} sources={info.sources} />}
         </div>
         <div className="pfoot">
@@ -74,6 +75,7 @@ function QuestionFields({ q, set, qi, isNew, sources }: { q: Dict; set: Setter; 
     <div className="stack" style={{ gap: 10 }}>
       <div className="field"><label htmlFor="ed_q_text">Question wording (neutral, so the submitter has no reason to hide the true answer)</label>
         <textarea id="ed_q_text" value={q.text || ''} onChange={e => set('text', e.target.value)} /></div>
+      <GuidanceField value={q.guidance} onChange={v => set('guidance', v)} />
       <div className="formgrid">
         <div className="field"><label htmlFor="ed_q_short">Short label (used in explanations)</label>
           <input id="ed_q_short" type="text" value={q.short || ''} onChange={e => set('short', e.target.value)} /></div>
@@ -220,4 +222,10 @@ export function TermsEditor({ terms, onChange, sources, nested }: { terms: Dict[
       </div>
     </div>
   );
+}
+
+/** The help text behind a question's info icon on the use case form and the case page. */
+function GuidanceField({ value, onChange }: { value?: string; onChange: (v: string) => void }) {
+  return <div className="field"><label htmlFor="ed_guidance">Guidance for submitters (shown behind the question's info icon)</label>
+    <textarea id="ed_guidance" value={value || ''} placeholder="What the question means and how to answer it from the facts" onChange={e => onChange(e.target.value)} /></div>;
 }

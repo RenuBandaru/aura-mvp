@@ -10,7 +10,7 @@ export function QueuePage() {
   const { data, error } = useLoad(() => get<{ items: QueueItem[]; mine: CaseRow[]; advised: CaseRow[] }>('/queue'), [me.id, version]);
   if (me.role === 'admin') {
     return <><PageHead title="Queue" sub="The demo admin does not act on cases. Switch to another role to try a step." />
-      <div className="empty"><p>Use the role switcher at the top to act as a submitter, the governance lead, an expert or an executive.</p><button className="btn primary" onClick={() => go('cases')}>See all use cases</button></div></>;
+      <div className="empty"><p>Use the role switcher at the top to act as a submitter, the governance lead, an expert or an AI Governance Team member.</p><button className="btn primary" onClick={() => go('cases')}>See all use cases</button></div></>;
   }
   if (error) return <div className="callout bad">{error}</div>;
   if (!data) return <p className="muted">Loading...</p>;

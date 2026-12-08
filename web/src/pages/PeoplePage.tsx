@@ -3,7 +3,7 @@
 
 import { useState } from 'react';
 import { get, post } from '../api';
-import { useApp, go } from '../state';
+import { useApp } from '../state';
 import { PageHead, useLoad } from '../components/bits';
 
 interface Row { id: string; name: string; email: string; role: string; roleLabel: string; unit: string; unitLabel: string;
@@ -33,16 +33,13 @@ export function PeoplePage() {
         <button className="btn accent" onClick={() => setEdit({ name: '', email: '', role: 'submitter', unit: '', title: '' })}>Add person</button>
       </PageHead>
       <div className="stack">
-        {data.ruleGaps.length > 0 && <div className="callout warn"><b>The rules need updating for these people</b>
-          <ul style={{ margin: '4px 0 0 18px' }}>{data.ruleGaps.map(g => <li key={g}>{g}</li>)}</ul>
-          <div><button className="btn" onClick={() => go('rules')}>Open Rules</button></div></div>}
         <div className="row"><div className="field" style={{ flex: '1 1 260px', marginBottom: 0 }}>
           <label htmlFor="people_q">Search</label>
           <input id="people_q" type="text" value={q} onChange={e => setQ(e.target.value)} placeholder="Name, email, role, unit or area" /></div>
           <p className="small muted" style={{ flex: '1 1 260px' }}>To load many people at once, use Import people on the <a href="#/data">Data and demo</a> page.</p>
         </div>
         <div className="tablewrap"><table>
-          <thead><tr><th>Name</th><th>Role</th><th>Business unit</th><th>Title or area</th><th>Named on</th><th></th></tr></thead>
+          <thead><tr><th>Name</th><th>Role</th><th>Business unit and department</th><th>Title or area</th><th>Named on</th><th></th></tr></thead>
           <tbody>{shown.map(p => (
             <tr key={p.id}>
               <td><b>{p.name}</b>{p.email && <div className="small muted">{p.email}</div>}</td>
@@ -81,13 +78,13 @@ function PersonEditor({ draft, page, onClose, onSaved }: { draft: Draft; page: P
             <div className="field"><label htmlFor="pe_role">Role</label>
               <select id="pe_role" value={d.role} disabled={isAdmin} onChange={e => set('role', e.target.value)}>
                 {page.roles.map(r => <option key={r.id} value={r.id}>{r.label}</option>)}</select></div>
-            <div className="field"><label htmlFor="pe_unit">Business unit</label>
+            <div className="field"><label htmlFor="pe_unit">Business unit and department</label>
               <select id="pe_unit" value={d.unit} onChange={e => set('unit', e.target.value)}>
                 <option value="">None</option>{page.units.map(u => <option key={u.id} value={u.id}>{u.label}</option>)}</select></div>
           </div>
           <div className="field"><label htmlFor="pe_title">Title or area</label><input id="pe_title" type="text" value={d.title} onChange={e => set('title', e.target.value)} placeholder="For an expert, the area they cover, such as Cybersecurity" /></div>
-          {d.role === 'sme' && <p className="small muted">To send an area's consult requests to this expert, pick them on Rules, Consult areas.</p>}
-          {d.role === 'adviser' && <p className="small muted">To make them a business unit's adviser, pick them on Rules, Business units.</p>}
+          {d.role === 'sme' && <p className="small muted">To send an area's consult requests to this expert, pick them on the Organization page. Anyone can be an area's expert, whatever their role.</p>}
+          {d.role === 'advisor' && <p className="small muted">To make them a business unit's advisor, pick them on Rules, Business units.</p>}
         </div>
         <div className="pfoot"><button className="btn primary" onClick={save}>Save</button><button className="btn" onClick={onClose}>Cancel</button>{err && <span className="err">{err}</span>}</div>
       </div>

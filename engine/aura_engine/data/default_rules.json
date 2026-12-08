@@ -27,7 +27,8 @@
       "short": "Data leaves the U.S.",
       "type": "yesno",
       "allowUnknown": true,
-      "enabled": true
+      "enabled": true,
+      "guidance": "Answer Yes if any company data is sent to, stored in or processed in a country other than the U.S. Many cloud AI services choose the region for you, so check the vendor's data location terms or ask IT."
     },
     {
       "id": "q_enc",
@@ -35,7 +36,8 @@
       "short": "Unencrypted data",
       "type": "yesno",
       "allowUnknown": true,
-      "enabled": true
+      "enabled": true,
+      "guidance": "Answer Yes if any of the data is kept or moved without encryption, for example in a plain file, an unencrypted database or over an unsecured connection. Most approved company systems encrypt data. Ask IT if you are not sure."
     },
     {
       "id": "q_hall",
@@ -43,7 +45,8 @@
       "short": "Wrong or biased outputs possible",
       "type": "yesno",
       "allowUnknown": true,
-      "enabled": true
+      "enabled": true,
+      "guidance": "AI can produce answers that look right but are wrong, made up or unfair to some groups. Answer Yes if people will act on or pass on what the AI produces, even with a quick check, rather than treating it only as a rough draft."
     },
     {
       "id": "q_train",
@@ -51,7 +54,8 @@
       "short": "Data used to train outside models",
       "type": "yesno",
       "allowUnknown": true,
-      "enabled": true
+      "enabled": true,
+      "guidance": "Some AI services use what you send them to improve their own models. Answer Yes if the service's terms allow that, or if the project itself sends company data to train an outside model. Ask the vendor or IT if the terms are unclear."
     },
     {
       "id": "q_ot",
@@ -59,7 +63,8 @@
       "short": "Changes safety-affecting behavior",
       "type": "yesno",
       "allowUnknown": true,
-      "enabled": true
+      "enabled": true,
+      "guidance": "Answer Yes if the AI can change settings, code or instructions that control plant equipment or products in a way that could affect someone's safety, even indirectly. Advice that a person reviews before any change counts as No."
     },
     {
       "id": "q_pii",
@@ -67,7 +72,8 @@
       "short": "Uses personally-identifiable data",
       "type": "yesno",
       "allowUnknown": true,
-      "enabled": true
+      "enabled": true,
+      "guidance": "Personal data is any information about an identifiable person, such as names, contact details, employee records, customer accounts or recordings of voices or faces. Answer Yes if the AI sees or stores any of it."
     },
     {
       "id": "q_ip",
@@ -75,7 +81,8 @@
       "short": "Exposes proprietary information",
       "type": "yesno",
       "allowUnknown": true,
-      "enabled": true
+      "enabled": true,
+      "guidance": "Answer Yes if the AI sees or produces product designs, drawings, formulas, source code, pricing or other information the company keeps confidential to protect its business."
     },
     {
       "id": "q_people",
@@ -83,7 +90,8 @@
       "short": "Influences decisions about people",
       "type": "yesno",
       "allowUnknown": true,
-      "enabled": true
+      "enabled": true,
+      "guidance": "Answer Yes if the output helps decide something about a specific person, such as hiring, pay, performance, promotion, discipline, scheduling, or a customer's eligibility or price. It counts even when a person makes the final call."
     },
     {
       "id": "q_listed",
@@ -105,7 +113,8 @@
         }
       ],
       "allowUnknown": true,
-      "enabled": true
+      "enabled": true,
+      "guidance": "Check the AI tool catalog in AURA. Choose Not yet listed if someone has already asked for the tool to be added."
     },
     {
       "id": "q_svc",
@@ -131,7 +140,8 @@
         }
       ],
       "allowUnknown": true,
-      "enabled": true
+      "enabled": true,
+      "guidance": "A company-approved service is one the company has a contract for. A public service is a free or consumer version anyone can sign up for. A personal account is one an employee set up for themselves. Choose the last option only if no outside AI service is involved."
     },
     {
       "id": "q_sens",
@@ -157,7 +167,8 @@
         }
       ],
       "allowUnknown": true,
-      "enabled": true
+      "enabled": true,
+      "guidance": "Choose the most sensitive kind of information the AI will see, including anything people might type or paste into it, not only what is planned."
     },
     {
       "id": "q_share",
@@ -165,7 +176,8 @@
       "short": "Data shared with another company",
       "type": "yesno",
       "allowUnknown": true,
-      "enabled": true
+      "enabled": true,
+      "guidance": "Answer Yes if any company, customer, employee or partner data goes to another company as part of this use, including the AI vendor or a service the AI connects to."
     },
     {
       "id": "q_repo",
@@ -173,7 +185,8 @@
       "short": "Personal AI accounts on code repositories",
       "type": "yesno",
       "allowUnknown": true,
-      "enabled": true
+      "enabled": true,
+      "guidance": "Answer Yes if anyone will connect an AI coding assistant that is signed in with a personal account to company source code."
     },
     {
       "id": "q_code",
@@ -213,7 +226,8 @@
             "use"
           ]
         }
-      ]
+      ],
+      "guidance": "Choose where the code, scripts or tests will run or be used. For tests, choose the system being tested. Choose the most exposed place if there are several."
     },
     {
       "id": "q_fw",
@@ -230,7 +244,8 @@
             "unknown"
           ]
         }
-      ]
+      ],
+      "guidance": "Answer Yes if the AI writes, changes or tests code that runs inside a product or piece of equipment and affects its safe operation, for example control logic, limits or alarms."
     },
     {
       "id": "q_target",
@@ -264,7 +279,8 @@
             "automate"
           ]
         }
-      ]
+      ],
+      "guidance": "Choose what the AI can change directly, without a person making the change. If it only gives advice to a person, choose None of these."
     },
     {
       "id": "q_model",
@@ -282,7 +298,8 @@
             "use"
           ]
         }
-      ]
+      ],
+      "guidance": "Answer Yes if the use case depends on an AI model to do its main job. Answer No if AI is a minor feature of a larger tool that would work much the same without it."
     },
     {
       "id": "q_outside",
@@ -309,7 +326,8 @@
             }
           ]
         }
-      ]
+      ],
+      "guidance": "Answer Yes if the AI reads content from outside the company, such as web pages, outside emails or supplier documents, or if people outside the company can type to it. Outside content can carry hidden instructions to the AI."
     },
     {
       "id": "q_tools",
@@ -336,7 +354,8 @@
             }
           ]
         }
-      ]
+      ],
+      "guidance": "Answer Yes if the AI can take actions itself through tools, connectors or stored passwords, for example sending messages, changing records, booking orders or running code."
     },
     {
       "id": "q_access",
@@ -358,7 +377,8 @@
         }
       ],
       "allowUnknown": true,
-      "enabled": true
+      "enabled": true,
+      "guidance": "Choose how much company data the AI could reach if it tried, not only what it normally uses."
     },
     {
       "id": "q_pub",
@@ -366,7 +386,8 @@
       "short": "Produces content used outside the company",
       "type": "yesno",
       "allowUnknown": true,
-      "enabled": true
+      "enabled": true,
+      "guidance": "Answer Yes if anything the AI produces is published, sent to customers or used outside the company, including marketing text, manuals, translations and replies."
     },
     {
       "id": "q_rec",
@@ -374,7 +395,8 @@
       "short": "Records or keeps conversations or personnel data",
       "type": "yesno",
       "allowUnknown": true,
-      "enabled": true
+      "enabled": true,
+      "guidance": "Answer Yes if the AI records, transcribes or stores conversations, calls or meetings, or keeps personnel information such as reviews or HR notes."
     },
     {
       "id": "q_patent",
@@ -391,7 +413,8 @@
             "unknown"
           ]
         }
-      ]
+      ],
+      "guidance": "Answer Yes if the AI sees or helps produce invention disclosures, patent applications or other material that could affect the company's patent rights."
     },
     {
       "id": "q_trainpii",
@@ -407,7 +430,8 @@
             "model"
           ]
         }
-      ]
+      ],
+      "guidance": "Answer Yes if any personal data is used to train, fine-tune or customize the AI model, by the company or by the vendor."
     },
     {
       "id": "q_decide",
@@ -415,7 +439,8 @@
       "short": "Outputs drive consequential decisions",
       "type": "yesno",
       "allowUnknown": true,
-      "enabled": true
+      "enabled": true,
+      "guidance": "Answer Yes if people will rely on the output for decisions with significant money, contract, regulatory or technical consequences, even if a person signs off."
     }
   ],
   "rules": [
@@ -1444,22 +1469,26 @@
     {
       "id": "r_access",
       "text": "The data is accessible to the team",
-      "enabled": true
+      "enabled": true,
+      "guidance": "Yes if the team has, or has been granted, access to the data the use case needs."
     },
     {
       "id": "r_steward",
       "text": "A named data steward exists",
-      "enabled": true
+      "enabled": true,
+      "guidance": "Yes if a named person is responsible for the data's quality and for decisions about who can use it."
     },
     {
       "id": "r_meta",
       "text": "Definitions and metadata are complete",
-      "enabled": true
+      "enabled": true,
+      "guidance": "Yes if the data's fields are defined and documented well enough that someone new could use it correctly."
     },
     {
       "id": "r_quality",
       "text": "Data quality has been checked",
-      "enabled": true
+      "enabled": true,
+      "guidance": "Yes if someone has checked the data for gaps, errors and out-of-date records, and it is good enough for this use."
     }
   ],
   "minReady": 2,
@@ -1539,27 +1568,27 @@
     {
       "id": "u_ops",
       "label": "Plant operations and manufacturing",
-      "adviserId": "p_jordan"
+      "advisorId": "p_jordan"
     },
     {
       "id": "u_eng",
       "label": "Engineering and product development",
-      "adviserId": "p_noor"
+      "advisorId": "p_noor"
     },
     {
       "id": "u_cs",
       "label": "Customer service and sales",
-      "adviserId": "p_grant"
+      "advisorId": "p_grant"
     },
     {
       "id": "u_corp",
       "label": "Finance, HR and IT",
-      "adviserId": "p_jordan"
+      "advisorId": "p_jordan"
     },
     {
       "id": "u_legal",
       "label": "Legal and compliance",
-      "adviserId": "p_elena"
+      "advisorId": "p_elena"
     }
   ],
   "consultAreas": [

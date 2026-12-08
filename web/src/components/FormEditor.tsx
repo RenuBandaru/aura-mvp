@@ -7,7 +7,7 @@ import { useEffect, useRef, useState } from 'react';
 import { post } from '../api';
 import { useApp } from '../state';
 import type { CaseDetail, Dict } from '../types';
-import { ALERT } from './bits';
+import { ALERT, AdvisorNote, InfoTip } from './bits';
 import { MeasuresEditor, toRows } from './MeasuresEditor';
 import { fdate, money } from '../format';
 
@@ -88,6 +88,14 @@ export function FormEditor({ d, form, setForm, onPreview, unitId, accepting, ret
   const needs: Dict = preview?.controlNeeds || {};
   const gaps = preview?.submitGaps;
   const owners = boot.people.filter(p => OWNER_ROLES.includes(p.role));
+  // The business unit and department rows from the organization; a row that was turned off stays listed only where it is already chosen.
+  const curUnit = form.unitId || unitId || '';
+  const allRows: Dict[] = R.units || [];
+  const rowsFor = (keep?: string) => allRows.filter(u => u.enabled !== false || u.id === keep);
+  const rowLabels = allRows.map(u => u.label);
+  const budgetValue = form.budgetSource || allRows.find(u => u.id === (unitId || curUnit))?.label || '';
+  // The budget holder starts as the suggestion's business unit; after that it is the submitter's choice.
+  useEffect(() => { if (!form.budgetSource && budgetValue) set('budgetSource', budgetValue); }, [form.budgetSource, budgetValue]); // eslint-disable-line react-hooks/exhaustive-deps
   const confirmers = (d.confirmers || []).map(id => boot.people.find(p => p.id === id)).filter(Boolean) as typeof boot.people;
   const canSave = d.actions.some(a => a.id === 'save_draft');
   const controls = (R.controls || []).filter((k: Dict) => k.enabled !== false && (needs[k.id] || form.controls.includes(k.id)))
@@ -124,16 +132,21 @@ export function FormEditor({ d, form, setForm, onPreview, unitId, accepting, ret
         <button type="button" className="btn ghost sm" aria-pressed={all} onClick={() => setSec(all ? 'about' : 'all')}>{all ? 'Show one section at a time' : 'Show all on one page'}</button></div>
 
       {show('about') && <div className="fallsec"><div className="formgrid">
+        <div className="field"><label htmlFor="uf_unitId">Business unit and department</label>
+          <select id="uf_unitId" value={curUnit} onChange={e => set('unitId', e.target.value)}>
+            {rowsFor(curUnit).map((u: Dict) => <option key={u.id} value={u.id}>{u.label}</option>)}</select>
+          <AdvisorNote unitId={curUnit} /><Help t="Decides your adoption advisor. Changing it sends the case to that advisor." /></div>
+        <div className="field"><label htmlFor="uf_process">Affected process or department</label>
+          <select id="uf_process" value={form.process ?? ''} onChange={e => set('process', e.target.value)}>
+            <option value="">Choose...</option>
+            {form.process && !rowLabels.includes(form.process) && <option value={form.process}>{form.process}</option>}
+            {rowsFor().map((u: Dict) => <option key={u.id} value={u.label}>{u.label}</option>)}</select>
+          <Help t="The business unit or department whose work this changes, if it is not the one above." /></div>
         {T('problem', 'Problem to solve', true, true)}
         {T('solution', 'Proposed solution: what will be built or bought, how it works, what data it uses, who uses it and what it can do on its own', true, true)}
         {T('businessCase', 'Business case', true)}{T('successMetric', 'Success metric, in words', true)}
         {T('dataRequired', 'Data required', false, true)}
         {S('ucType', 'Type of AI use case', R.ucTypes || [], true, 'This decides which questions you see.')}
-        {T('process', 'Affected process or department')}
-        <div className="field"><label htmlFor="uf_unitId">Business unit</label>
-          <select id="uf_unitId" value={form.unitId || unitId || ''} onChange={e => set('unitId', e.target.value)}>
-            {(R.units || []).map((u: Dict) => <option key={u.id} value={u.id}>{u.label}</option>)}</select><Help t="Decides your adoption adviser." /></div>
-        {T('users', 'Who will use it')}
         <div className={'field' + (need('ownerId') || need('owner') ? ' need' : '')}><label htmlFor="uf_ownerId">Owner (accountable, usually holds the budget)</label>
           <select id="uf_ownerId" value={ownerId} disabled={accepting} onChange={e => set('ownerId', e.target.value)}>
             {owners.map(p => <option key={p.id} value={p.id}>{p.name}, {p.title}</option>)}</select><Help t={ownerHint} /></div>
@@ -141,35 +154,39 @@ export function FormEditor({ d, form, setForm, onPreview, unitId, accepting, ret
           <input id="uf_sponsor" type="text" list="sponsorlist" autoComplete="off" value={form.sponsor ?? ''} placeholder="Start typing a name" onChange={e => set('sponsor', e.target.value)} />
           <datalist id="sponsorlist">{boot.people.filter(p => p.role !== 'admin').map(p => <option key={p.id} value={p.name}>{p.title}</option>)}</datalist>
           <Help t="Pick from the list or type a name that is not in it." /></div>
-        {N('valueUSD', 'Estimated annual value (USD)')}
+        {N('valueUSD', 'Estimated annual benefit value (USD)')}
       </div><Nav k="about" /></div>}
 
       {show('cost') && <div className="fallsec"><h3 style={{ margin: '0 0 4px' }}>Cost and budget</h3>
-        <p className="muted small" style={{ marginBottom: 6 }}>This is where the adoption adviser and the owner get involved. Zero is a valid answer, but it must be entered. Include token and subscription costs in the ongoing cost.</p>
+        <p className="muted small" style={{ marginBottom: 6 }}>This is where the adoption advisor and the owner get involved. Zero is a valid answer, but it must be entered. Include token and subscription costs in the ongoing cost.</p>
         <div className="formgrid">
         {N('costUSD', 'One-time cost (USD)')}{N('ongoingCostUSD', 'Ongoing cost (USD)')}
         <div className="field"><label htmlFor="uf_ongoingBasis">The ongoing cost is</label>
           <select id="uf_ongoingBasis" value={form.ongoingBasis || 'total_year'} onChange={e => set('ongoingBasis', e.target.value)}>
             <option value="total_year">A total, per year</option><option value="per_user_month">Per user, per month</option></select>
           <Help t="A high per-user cost gets extra budget scrutiny from reviewers. It never stops the case." /></div>
-        {T('budgetSource', 'Whose budget pays for it?', false, false, 'If the cost comes out of the IT budget, the owner should be IT.')}
+        <div className={'field' + (need('budgetSource') ? ' need' : '')}><label htmlFor="uf_budgetSource">Whose budget pays for it?</label>
+          <select id="uf_budgetSource" value={budgetValue} onChange={e => set('budgetSource', e.target.value)}>
+            {budgetValue && !rowLabels.includes(budgetValue) && <option value={budgetValue}>{budgetValue}</option>}
+            {rowsFor().map((u: Dict) => <option key={u.id} value={u.label}>{u.label}</option>)}</select>
+          <Help t="Starts as the business unit of the suggestion. If the cost comes out of the IT budget, the owner should be IT." /></div>
         <div className={'field wide' + (need('alternatives') ? ' need' : '')}><label htmlFor="uf_alternatives">Alternatives considered, including doing it another way (optional) <button type="button" className="btn sm" style={{ marginLeft: 8 }} onClick={onExisting}>Existing solutions</button></label>
           <textarea id="uf_alternatives" value={form.alternatives ?? ''} onChange={e => set('alternatives', e.target.value)} /></div>
-        {T('costOfNothing', 'Cost and risk of carrying on as is if this is not approved (optional)', true, true)}
+        {T('costOfNothing', 'Cost and/or risk if not approved (optional)', true, true)}
         {preview?.budgetFlag && <p className="callout warn wide">The ongoing cost is {money(preview.budgetFlag.amount)} per user per month, above the {money(preview.budgetFlag.limit)} limit, so the budget gets extra scrutiny.</p>}
       </div><Nav k="cost" /></div>}
 
-      {show('measures') && <div className="fallsec"><h3 style={{ margin: '0 0 4px' }}>KPIs: how will we know it works, and when should we stop?</h3>
-        <p className="muted small" style={{ marginBottom: 6 }}>Propose up to four KPIs (key performance indicators). The approver can edit them. Each needs a target and a stop limit: if the result passes the stop limit, the case is flagged automatically.</p>
+      {show('measures') && <div className="fallsec"><h3 style={{ margin: '0 0 4px' }}>KPIs: how will we know it works, and when should we take a closer look?</h3>
+        <p className="muted small" style={{ marginBottom: 6 }}>Propose up to four KPIs (key performance indicators). The approver can edit them. Each needs a pilot target and a warning threshold. If a result passes the warning threshold, the governance lead is alerted and decides what to do. The unit is a label only.</p>
         <MeasuresEditor idPrefix="uf_" rows={form.measures} onChange={r => set('measures', r)} minRows={!c.triage && !c.returned && !c.priorAcceptance && !c.acceptance ? 1 : 0} /><Nav k="measures" /></div>}
 
       {show('risk') && <div className="fallsec"><h3 style={{ margin: '0 0 4px' }}>Reach and autonomy</h3>
-        <div className="formgrid">{S('scope', 'Reach', boot.scopeOpts, false, undefined, false)}{S('autonomy', 'How much does it act on its own?', boot.autonomyOpts, false, undefined, false)}</div>
+        <div className="formgrid">{S('scope', 'Reach', boot.scopeOpts, false, (boot.scopeOpts.find((o: Dict) => o.id === form.scope) as Dict | undefined)?.help, false)}{S('autonomy', 'How much does it act on its own?', boot.autonomyOpts, false, undefined, false)}</div>
         <h3 style={{ margin: '14px 0 4px' }}>Risk questions</h3>{(R.questions || []).filter((q: Dict) => q.enabled !== false && shownQ.has(q.id)).map((q: Dict) => {
         const opts = boot.questionOptions[q.id] || [];
         const cur = token(q, form.answers[q.id]);
         const missing = showNeed && gaps?.questions.some((x: Dict) => x.id === q.id);
-        return <div key={q.id} className={'qa' + (missing ? ' need' : '')}><span>{q.text}</span><span className="yn">
+        return <div key={q.id} className={'qa' + (missing ? ' need' : '')}><span>{q.text} <InfoTip text={q.guidance} label={q.short} /></span><span className="yn">
           {q.type === 'multi' ? opts.map(o => <label key={o.id}><input type="checkbox" checked={(form.answers[q.id] || []).includes(o.id)}
             onChange={e => { const list = (form.answers[q.id] || []).filter((x: string) => x !== o.id); setIn('answers', q.id, e.target.checked ? [...list, o.id] : list.length ? list : undefined); }} /> {o.label}</label>)
             : q.type === 'single' ? <select aria-label={q.short || q.text} value={String(cur ?? '')} onChange={e => setIn('answers', q.id, e.target.value ? fromToken(q, e.target.value) : undefined)}>
@@ -181,7 +198,7 @@ export function FormEditor({ d, form, setForm, onPreview, unitId, accepting, ret
       {show('ready') && <div className="fallsec"><h3 style={{ margin: '0 0 4px' }}>Data readiness: is it feasible?</h3>{(R.readiness || []).filter((r: Dict) => r.enabled !== false).map((r: Dict) => {
         const cur = form.readiness[r.id];
         const missing = showNeed && gaps?.readiness.some((x: Dict) => x.id === r.id);
-        return <div key={r.id} className={'qa' + (missing ? ' need' : '')}><span>{r.text}</span><span className="yn">
+        return <div key={r.id} className={'qa' + (missing ? ' need' : '')}><span>{r.text} <InfoTip text={r.guidance} label={r.text} /></span><span className="yn">
           {[['yes', true, 'Yes'], ['no', false, 'No'], ['unknown', 'unknown', 'Not known']].map(([k, val, l]) =>
             <label key={String(k)}><input type="radio" name={'rd_' + r.id} checked={cur === val} onChange={() => setIn('readiness', r.id, val)} /> {String(l)}</label>)}
         </span></div>;
@@ -190,7 +207,7 @@ export function FormEditor({ d, form, setForm, onPreview, unitId, accepting, ret
       {show('controls') && <div className="fallsec"><h3 style={{ margin: '0 0 6px' }}>Controls in place or planned</h3>
         {naCtl.length > 0 && <div className="callout warn" style={{ marginBottom: 8 }}><b>{naCtl.length === 1 ? 'A control you claimed no longer applies' : naCtl.length + ' controls you claimed no longer apply'} to your answers</b>
           <span className="small">{naCtl.map((k: Dict) => k.short || k.text).join('; ')}. They earn no credit now, but nothing is lost: if you change the answer back they count again, with their evidence and confirmations. You can leave them, or untick them to remove them. A confirmer who was asked will be told their input is no longer needed for that control.</span></div>}
-        <p className="muted small" style={{ marginBottom: 6 }}>Your answers decide which controls are <b>required</b> for this use case. Claim each required control before you submit. If you cannot back a claim, work with the owner, the adoption adviser, or the governance lead before you submit. Recommended controls are optional. Controls marked "Needs confirmation" need a named person to confirm them. Evidence you attach also counts as support. On other controls, name a confirmer too: it strengthens your request. Approval is never held up waiting for one. You can send the requests before you submit: the people you name can respond any time before approval.</p>
+        <p className="muted small" style={{ marginBottom: 6 }}>Your answers decide which controls are <b>required</b> for this use case. Claim each required control before you submit. If you cannot back a claim, work with the owner, the adoption advisor, or the governance lead before you submit. Recommended controls are optional. Controls marked "Needs confirmation" need a named person to confirm them. Evidence you attach also counts as support. On other controls, name a confirmer too: it strengthens your request. Approval is never held up waiting for one. You can send the requests before you submit: the people you name can respond any time before approval.</p>
         <div className="checks" id="ctlbox">{controls.map((k: Dict) => {
           const picked = form.controls.includes(k.id), nd = needs[k.id], req = k.attest === 'required';
           const asked = (c.attestations || []).find((a: Dict) => a.controlId === k.id);

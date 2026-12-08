@@ -18,7 +18,7 @@ from .controls import loose_threads
 from .forms import new_case
 from .jsx import js_json, js_or, truthy
 from .matching import required_controls
-from .people import assign_adviser
+from .people import assign_advisor
 from .perform import perform
 from .rules import default_rules
 from .tools import ensure_tool, new_tool, next_tool_id, perform_tool
@@ -40,7 +40,7 @@ FIN = {"panel_approve": "approve", "panel_waive": "waive", "panel_recommend": "a
 
 
 def M(name, direction, target, scale_up, stop) -> dict:
-    """One KPI: name, which direction is better, target, scale-up target (or None) and stop limit."""
+    """One KPI: name, which direction is better, target, scale-up target (or None) and warning threshold."""
     return {"name": name, "dir": direction, "target": target, "scaleUp": scale_up, "stop": stop}
 
 
@@ -141,7 +141,7 @@ class _Builder:
         h = {"c": new_case("UC-" + str(self.n), title, idea, sub, self.T(days_ago), 1)}
         if legacy:
             h["c"]["legacy"] = True
-        assign_adviser(h["c"], self.R)
+        assign_advisor(h["c"], self.R)
         self.cases.append(h)
         return h
 
@@ -168,8 +168,8 @@ class _Builder:
             if FIN[act] in ("approve", "waive"):
                 h["c"] = perform(h["c"], "review_draft", dr, by_id(pid), ctx)
             h["c"] = perform(h["c"], "rv_vote", {**dr, "decision": FIN[act], "strength": "firm", "text": js_or(inp.get("rationale"), "Agreed.")}, by_id(pid), ctx)
-        if act == "develop" and pid == "p_jordan" and truthy(h["c"].get("adviserId")):
-            pid = h["c"]["adviserId"]
+        if act == "develop" and pid == "p_jordan" and truthy(h["c"].get("advisorId")):
+            pid = h["c"]["advisorId"]
         if act in ("panel_approve", "panel_waive", "panel_recommend", "exec_approve"):
             inp = self.accept_all(h, inp)
         if act == "attest":
@@ -496,7 +496,7 @@ def build_seed(now: int) -> dict:
         if p["id"] == "p_tomas":
             continue
         training[p["id"]] = {"t_intro": {"at": now - 40 * DAY, "ver": "2026.1"}}
-        if p["role"] in ("submitter", "adviser"):
+        if p["role"] in ("submitter", "advisor"):
             training[p["id"]]["t_safe"] = {"at": now - 20 * DAY, "ver": "2026.1"}
     return {"cases": [h["c"] for h in b.cases], "tools": b.tools, "files": files, "rules": b.R,
             "versions": [{"n": 1, "at": b.T(130), "by": "system", "reason": "Initial sample rules", "summary": ["Initial sample rules."], "json": js_json(b.R)}],
