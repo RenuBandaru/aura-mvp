@@ -39,7 +39,7 @@ export function PeoplePage() {
           <p className="small muted" style={{ flex: '1 1 260px' }}>To load many people at once, use Import people on the <a href="#/data">Data and demo</a> page.</p>
         </div>
         <div className="tablewrap"><table>
-          <thead><tr><th>Name</th><th>Role</th><th>Business unit</th><th>Title or area</th><th>Named on</th><th></th></tr></thead>
+          <thead><tr><th>Name</th><th>Role</th><th>Business unit and department</th><th>Title or area</th><th>Named on</th><th></th></tr></thead>
           <tbody>{shown.map(p => (
             <tr key={p.id}>
               <td><b>{p.name}</b>{p.email && <div className="small muted">{p.email}</div>}</td>
@@ -78,7 +78,7 @@ function PersonEditor({ draft, page, onClose, onSaved }: { draft: Draft; page: P
             <div className="field"><label htmlFor="pe_role">Role</label>
               <select id="pe_role" value={d.role} disabled={isAdmin} onChange={e => set('role', e.target.value)}>
                 {page.roles.map(r => <option key={r.id} value={r.id}>{r.label}</option>)}</select></div>
-            <div className="field"><label htmlFor="pe_unit">Business unit</label>
+            <div className="field"><label htmlFor="pe_unit">Business unit and department</label>
               <select id="pe_unit" value={d.unit} onChange={e => set('unit', e.target.value)}>
                 <option value="">None</option>{page.units.map(u => <option key={u.id} value={u.id}>{u.label}</option>)}</select></div>
           </div>
