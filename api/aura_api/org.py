@@ -211,7 +211,14 @@ def changes(old: dict, new: dict, people: list[dict]) -> list[str]:
 def export(org: dict, rules: dict, people: list[dict]) -> dict:
     """The organization as a JSON file. People are named by email, so the file works in a new database."""
     by = {p["id"]: p for p in people}
-    who = lambda pid: {"name": by[pid]["name"], "email": by[pid].get("email", ""), "title": by[pid].get("title", "")} if pid in by else None  # noqa: E731
+    def who(pid):
+        if pid not in by:
+            return None
+        p = by[pid]
+        out = {"name": p["name"], "email": p.get("email", ""), "title": p.get("title", "")}
+        if p.get("entraId"):
+            out["entraId"] = p["entraId"]  # Microsoft Entra ID, once the person has signed in
+        return out
     areas = {a["id"]: a["label"] for a in rules.get("consultAreas") or []}
     data = {"kind": ORG_FILE_KIND, "version": 1,
             "units": [{"label": u["label"], "enabled": u.get("enabled") is not False,
@@ -235,25 +242,31 @@ def read_file(text) -> dict:
 def import_into(org: dict, people: list[dict], o: dict, new_person) -> tuple[dict, dict]:
     """Merge an organization file into the current organization.
 
-    People are matched by email and added when missing (``new_person(name, email, title, role)`` makes
-    one). Units and departments are matched by name: new ones are added, and a matching department
+    People are matched by Entra ID when the file has one, then by email (ignoring case), and added
+    when missing (``new_person(name, email, title, role)`` makes one). Units and departments are matched by name: new ones are added, and a matching department
     takes the advisor in the file. Expert assignments are set by consult area id. Returns the new
     organization and counts for the report."""
     out = json.loads(json.dumps(org))
     counts = {"unitsAdded": 0, "deptsAdded": 0, "advisorsChanged": 0, "peopleAdded": 0, "expertsSet": 0}
     by_email = {p.get("email", "").lower(): p for p in people if p.get("email")}
+    by_entra = {p["entraId"]: p for p in people if p.get("entraId")}
 
     by_name = {p["name"].lower(): p for p in people}
 
     def person_for(x: dict | None, role: str) -> str:
         if not x:
             return ""
+        if x.get("entraId") and x["entraId"] in by_entra:
+            return by_entra[x["entraId"]]["id"]
         if not x.get("email"):  # without an email, only someone already listed under that exact name matches
             p = by_name.get(str(x.get("name") or "").lower())
             return p["id"] if p else ""
         email = x["email"].strip().lower()
         if email not in by_email:
             by_email[email] = new_person(x.get("name") or email, x["email"].strip(), x.get("title") or "", role)
+            if x.get("entraId"):
+                by_email[email]["entraId"] = x["entraId"]
+                by_entra[x["entraId"]] = by_email[email]
             counts["peopleAdded"] += 1
         return by_email[email]["id"]
 

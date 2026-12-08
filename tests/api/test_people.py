@@ -282,3 +282,13 @@ def test_required_consult_without_an_expert_does_not_block_until_one_is_chosen()
         a["personId"] = ""
     assert missing_required_consults(c, rules, no_duty) == []  # no expert: nothing blocks
     assert set(unassigned_required_consults(c, rules)) == {n["label"] for n in required}
+
+
+def test_org_import_matches_by_entra_id_first():
+    from aura_api import org
+    people = [{"id": "p1", "name": "Old Name", "email": "old@example.com", "entraId": "e-123", "role": "submitter"}]
+    file = {"kind": org.ORG_FILE_KIND, "version": 1, "units": [{"label": "Laars", "departments": [
+        {"label": "At large", "atLarge": True, "advisor": {"name": "New Name", "email": "new@example.com", "entraId": "e-123"}}]}]}
+    made = []
+    new, counts = org.import_into(org.blank(), people, file, lambda *a: made.append(a) or {"id": "px"})
+    assert new["units"][0]["depts"][0]["advisorId"] == "p1" and counts["peopleAdded"] == 0 and not made
