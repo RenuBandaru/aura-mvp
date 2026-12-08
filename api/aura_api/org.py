@@ -98,8 +98,14 @@ def setup_gaps(org: dict, rules: dict, people: list[dict]) -> list[str]:
         if u.get("enabled") is False:
             continue
         al = next((d for d in u["depts"] if d.get("atLarge")), None)
-        if not al or not al.get("advisorId") or al["advisorId"] not in ids:
+        # A unit whose At large row is off needs no unit advisor, as long as each department it offers has one.
+        need_unit = (al and al.get("enabled") is not False) or any(
+            d.get("enabled") is not False and not d.get("advisorId") for d in u["depts"] if not d.get("atLarge"))
+        if need_unit and (not al or not al.get("advisorId") or al["advisorId"] not in ids):
             out.append(f"Choose an adoption advisor for {u['label']}.")
+        for d in u["depts"]:
+            if not d.get("atLarge") and d.get("advisorId") and d["advisorId"] not in ids:
+                out.append(f"Choose an adoption advisor for {u['label']} - {d['label']}.")
     areas = {a["id"]: a for a in rules.get("consultAreas") or [] if a.get("enabled") is not False}
     for aid, a in areas.items():
         pid = expert_for(org, aid)

@@ -46,8 +46,10 @@ PEOPLE_COLUMNS = {
     "title": "title", "job title": "title", "title or area": "title", "area": "title", "area covered": "title",
 }
 # Column headings accepted in the use case CSV. Besides the suggestion itself (ID, title, description,
-# submitter, unit), a row can fill fields of the use case form; risk answers, readiness and controls are
-# left to the form, where AURA explains each one.
+# submitter, unit), a row can fill fields of the use case form. Risk answers (one column per question,
+# headed by its short label or id) and claimed controls can be given too, for loading a prepared set of
+# scenarios; readiness checks are left to the form. Answer columns come from the rules in use (see
+# _answer_columns).
 CASE_COLUMNS = {
     "id": "id", "uc": "id", "uc id": "id", "use case id": "id", "ref": "id", "reference": "id",
     "title": "title", "heading": "title", "use case": "title", "name": "title", "description": "idea", "idea": "idea", "summary": "idea",
@@ -402,6 +404,30 @@ def _case_form(store: Store, raw: dict, problems: list[str]) -> dict:
                 form[k] = v
             else:
                 problems.append(label + " \"" + raw[k] + "\" is not one of: " + "; ".join(unique_labels(opts)))
+    answers = {}
+    for k, v in raw.items():
+        if not k.startswith("q:") or not v:
+            continue
+        q = next(x for x in store.rules["questions"] if x["id"] == k[2:])
+        opts = (q.get("options") or [{"id": "yes", "label": "Yes"}, {"id": "no", "label": "No"}]) + [{"id": "unknown", "label": "Not known"}]
+        a = _pick(v, opts)
+        if a:
+            answers[q["id"]] = a
+        else:
+            problems.append(q["short"] + " \"" + v + "\" is not one of: " + "; ".join(o["label"] for o in opts))
+    if answers:
+        form["answers"] = answers
+    if raw.get("controls"):
+        ids = []
+        for t in raw["controls"].split(";"):
+            t = _norm(t).lower()
+            c = next((x for x in store.rules["controls"] if t and t in (x["id"].lower(), str(x.get("short", "")).lower(), x["text"].lower())), None)
+            if c:
+                ids.append(c["id"])
+            elif t:
+                problems.append("\"" + _norm(t) + "\" is not one of the controls")
+        if ids:
+            form["controls"] = ids
     if raw.get("owner"):
         o = _find_person(store.people, raw["owner"])
         if not o:
@@ -411,6 +437,16 @@ def _case_form(store: Store, raw: dict, problems: list[str]) -> dict:
         else:
             form["owner"], form["ownerId"] = o["name"], o["id"]
     return form
+
+
+def _answer_columns(rules: dict) -> dict:
+    """Headings for risk answers (a question's short label, id or full wording) and claimed controls."""
+    cols = {"claimed controls": "controls", "controls": "controls", "controls claimed": "controls"}
+    for q in rules.get("questions") or []:
+        for h in (q["id"], q.get("short", ""), q.get("text", "")):
+            if h:
+                cols.setdefault(_norm(h).lower(), "q:" + q["id"])
+    return cols
 
 
 def _kpi(raw: dict, problems: list[str]) -> dict | None:
@@ -444,7 +480,7 @@ def import_cases(store: Store, pid: str, text: str, default_submitter: str | Non
     no ID and no title adds one more KPI to the use case above it. Nothing changes unless every row is valid.
     """
     _admin(pid)
-    rows, errors, skipped = _read_csv(text, CASE_COLUMNS)
+    rows, errors, skipped = _read_csv(text, {**CASE_COLUMNS, **_answer_columns(store.rules)})
     if not errors and not rows:
         errors.append("The file has headings but no use cases.")
     fallback = store.person(default_submitter) if default_submitter else None
