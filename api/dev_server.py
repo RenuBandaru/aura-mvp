@@ -2,6 +2,9 @@
 
     python api/dev_server.py            API on http://localhost:7071, data kept in api/.data/aura.json
     python api/dev_server.py --memory   start fresh every time, save nothing
+    python api/dev_server.py --sign-in-as jane.example@example.com
+                                        try Microsoft sign-in locally: every request is made as this
+                                        signed-in user, as if Azure had signed them in (see aura_api/auth.py)
 
 If the React app has been built (``npm run build`` in ``web/``), this server also serves it, so the
 whole app is at http://localhost:7071. While working on the screens, run ``npm run dev`` in ``web/``
@@ -13,6 +16,7 @@ from __future__ import annotations
 import argparse
 import json
 import mimetypes
+import os
 import sys
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
@@ -21,6 +25,7 @@ from urllib.parse import parse_qsl, urlsplit
 HERE = Path(__file__).resolve().parent
 sys.path[:0] = [str(HERE.parent / "engine"), str(HERE)]  # find aura_engine and aura_api without installing them
 
+from aura_api import auth  # noqa: E402
 from aura_api.routes import dispatch  # noqa: E402
 from aura_engine.jsx import js_json  # noqa: E402
 from aura_api.store import Store  # noqa: E402
@@ -28,7 +33,8 @@ from aura_api.store import Store  # noqa: E402
 WEB_DIST = HERE.parent / "web" / "dist"
 
 
-def make_handler(store: Store):
+def make_handler(store: Store, principal: str | None = None):
+    """``principal``: a fake X-MS-CLIENT-PRINCIPAL value to send with every API request (--sign-in-as)."""
     class Handler(BaseHTTPRequestHandler):
         def _send(self, status: int, body: bytes, ctype: str):
             self.send_response(status)
@@ -46,7 +52,10 @@ def make_handler(store: Store):
                     body = json.loads(raw or b"{}")
                 except json.JSONDecodeError:
                     return self._send(400, b'{"error":"The request body is not valid JSON."}', "application/json")
-            status, out = dispatch(store, method, url.path, dict(parse_qsl(url.query)), body, dict(self.headers))
+            headers = {k: v for k, v in self.headers.items() if k.lower() != auth.PRINCIPAL_HEADER}  # only Azure may set it
+            if principal:
+                headers[auth.PRINCIPAL_HEADER] = principal
+            status, out = dispatch(store, method, url.path, dict(parse_qsl(url.query)), body, headers)
             self._send(status, js_json(out).encode("utf-8"), "application/json; charset=utf-8")
 
         def _static(self):
@@ -75,9 +84,17 @@ def main():
     ap = argparse.ArgumentParser(description="Run the AURA API (and the built React app) locally.")
     ap.add_argument("--port", type=int, default=7071)
     ap.add_argument("--memory", action="store_true", help="do not save data between runs")
+    ap.add_argument("--sign-in-as", metavar="EMAIL", help="turn Microsoft sign-in on and act as this signed-in user")
+    ap.add_argument("--name", default="", help="the signed-in user's name, with --sign-in-as")
+    ap.add_argument("--entra-id", default=None, help="the signed-in user's Entra object ID, with --sign-in-as (default: made from the email)")
     args = ap.parse_args()
+    principal = None
+    if args.sign_in_as:
+        os.environ["AURA_AUTH"] = "entra"
+        principal = auth.encode(args.sign_in_as, args.name, args.entra_id or "dev-" + args.sign_in_as.lower())
+        print("Microsoft sign-in is on. Every request is made as " + args.sign_in_as + ".")
     store = Store(None if args.memory else HERE / ".data" / "aura.json")
-    server = ThreadingHTTPServer(("127.0.0.1", args.port), make_handler(store))
+    server = ThreadingHTTPServer(("127.0.0.1", args.port), make_handler(store, principal))
     print(f"AURA is running on http://localhost:{args.port}  (Ctrl+C to stop)")
     if not (WEB_DIST / "index.html").is_file():
         print("The screens are not built yet. In another terminal: cd web && npm install && npm run dev, then open http://localhost:5173")

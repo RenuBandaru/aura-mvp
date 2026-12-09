@@ -57,14 +57,16 @@ export function App() {
 
   const state = useMemo<AppState | null>(() => {
     if (!boot) return null;
-    const me = boot.people.find(p => p.id === asId) || boot.people[0];
+    const signedIn = boot.authMode === 'entra';
+    const me = (signedIn ? boot.people.find(p => p.id === boot.me) : boot.people.find(p => p.id === asId)) || boot.people[0];
     const person = (id?: string | null) => boot.people.find(p => p.id === id);
     return { boot, me, version, changed: () => setVersion(v => v + 1), reloadBoot, toast, person, name: id => person(id)?.name || (id === 'system' ? 'System (automated)' : id) || '' };
   }, [boot, asId, version, toast, reloadBoot]);
 
   // Every request from here on is made as this person. If they were removed (an import or a reset),
-  // the first person in the list is used instead.
-  setActingAs(state ? state.me.id : asId);
+  // the first person in the list is used instead. With Microsoft sign-in, the API knows who is signed
+  // in, so nothing is sent.
+  setActingAs(boot?.authMode === 'entra' ? '' : state ? state.me.id : asId);
 
   if (failed) return <div className="main"><div className="callout bad"><b>{failed}</b></div></div>;
   if (!state) return <div className="main muted">Loading AURA...</div>;
@@ -107,13 +109,17 @@ export function App() {
           <input id="lookup" type="text" inputMode="numeric" placeholder="Go to use case #" maxLength={12} value={lookup} onChange={e => setLookup(e.target.value)} />
           <button className="btn sm accent" type="submit">Go</button>
         </form>
-        <div className="viewas"><span>Viewing as</span>
+        {state.boot.authMode === 'entra'
+          ? <div className="viewas"><span>Signed in as</span><b>{state.me.name}</b>
+              <small>{state.boot.roleLabels[state.me.role] || state.me.role}</small>
+              {state.boot.logoutUrl && <a href={state.boot.logoutUrl}>Sign out</a>}</div>
+          : <div className="viewas"><span>Viewing as</span>
           <select aria-label="Viewing as" value={state.me.id} onChange={e => switchTo(e.target.value)}>
             {groups.map(r => <optgroup key={r} label={state.boot.roleLabels[r] || r}>
               {state.boot.people.filter(p => p.role === r).map(p => <option key={p.id} value={p.id}>{p.name}{p.title && r !== 'admin' ? ', ' + p.title : ''}</option>)}
             </optgroup>)}
           </select>
-        </div>
+        </div>}
       </header>
       {clockDays > 0 && <div className="banner"><span>The demo clock is {clockDays} day{clockDays === 1 ? '' : 's'} ahead, for everyone. Due dates and reminders count from that date.</span>
         <span>Reset it on Data and demo.</span></div>}

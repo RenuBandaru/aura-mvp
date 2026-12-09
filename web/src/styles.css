@@ -476,6 +476,8 @@ h4 { font-size: 13px; margin: 4px 0; }
 .viewas > span { font-size: 11px; text-transform: uppercase; letter-spacing: .08em; opacity: .75; }
 .viewas select { background: rgba(255,255,255,.12); color: #fff; border: 1px solid rgba(255,255,255,.35); border-radius: 6px; padding: 6px 8px; min-width: 210px; max-width: 70vw; }
 .viewas select option, .viewas select optgroup { color: #13222f; background: #fff; }
+.viewas small { opacity: .8; }
+.viewas a { color: #ffc20e; font-weight: 600; }
 .frame { display: grid; grid-template-columns: 210px minmax(0, 1fr); min-height: calc(100vh - 52px); }
 .main { padding: 20px 24px 60px; min-width: 0; }
 @media (max-width: 800px) { .frame { grid-template-columns: 1fr; align-content: start; } .nav { flex-direction: row; flex-wrap: wrap; border-right: 0; border-bottom: 1px solid var(--line); } .main { padding: 16px; } }

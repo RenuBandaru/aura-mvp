@@ -7,8 +7,11 @@ Before this goes to the BWC sandbox, two things change (see docs/code-guide.md, 
 
 * **Data:** ``Store`` here keeps data in memory per running instance, which is fine for a demo but is
   lost when Azure restarts the app. It will be replaced by a store backed by Azure SQL or Table storage.
-* **Sign-in:** the person acting comes from the ``X-Aura-Person`` header. Behind Microsoft Entra ID the
-  signed-in user arrives in the ``X-MS-CLIENT-PRINCIPAL`` header and is mapped to a person instead.
+* **Sign-in:** with the app setting ``AURA_AUTH=entra``, the signed-in user arrives in the
+  ``X-MS-CLIENT-PRINCIPAL`` header and is matched to a person on the People list (``aura_api/auth.py``).
+  Without it, the person acting comes from the ``X-Aura-Person`` header ("Viewing as"). Turn it on only
+  once Azure signs people in, and only when this app can be reached through the website alone, or anyone
+  could send the header themselves (see docs/code-guide.md, "Microsoft sign-in").
 
 Run locally with Azure Functions Core Tools: ``cd api && func start`` (needs ``local.settings.json``,
 copy it from ``local.settings.sample.json``).
