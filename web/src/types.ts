@@ -9,6 +9,8 @@ export interface Person { id: string; name: string; role: string; roleLabel: str
 export interface Bootstrap {
   /** "entra" when Microsoft sign-in is on: ``me`` is then the signed-in person and "Viewing as" is hidden. */
   authMode: 'demo' | 'entra';
+  /** True when AURA_MAIL=graph: emails in the outbox are also sent. */
+  mailSending: boolean;
   me: string | null;
   logoutUrl: string | null;
   people: Person[];
@@ -108,7 +110,9 @@ export interface CaseDetail {
   decLabels: Record<string, string>;
 }
 
-export interface Mail { ts: number; n?: number; to: string[]; subject: string; body: string; kind?: string; second?: boolean; x?: unknown; ref: { id: string; title: string } }
+export interface Mail { ts: number; n?: number; to: string[]; subject: string; body: string; kind?: string; second?: boolean; x?: unknown; ref: { id: string; title: string };
+  /** Present when the email was sent (or tried) with sending on. */
+  delivery?: { status: 'sent' | 'failed' | 'skipped'; at: number; to: string[]; missing?: string[]; error?: string; sentTo?: string[] } }
 
 /** One row of the Audit log: an audit entry plus its case and the actor's name (GET /api/audit). */
 export interface AuditEntry {

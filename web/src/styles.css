@@ -93,6 +93,7 @@ main { padding-block: 20px 48px; padding-left: 16px; padding-right: max(16px, en
 .chip { display: inline-flex; align-items: center; gap: 4px; border-radius: 999px; padding: 1px 9px; font-size: 12px; font-weight: 600; background: var(--surface-2); border: 1px solid var(--line); color: var(--muted); white-space: nowrap; }
 .chip.low { background: var(--t-low-bg); color: var(--t-low); border-color: transparent; }
 .chip.moderate { background: var(--t-moderate-bg); color: var(--t-moderate); border-color: transparent; }
+.chip.bad { background: #fbe2df; color: #b3261e; border-color: transparent; }
 .chip.high { background: var(--t-high-bg); color: var(--t-high); border-color: transparent; }
 .chip.critical { background: var(--t-critical-bg); color: var(--t-critical); border-color: transparent; }
 .chip.bad { background: var(--bad-bg); color: var(--bad); border-color: transparent; }

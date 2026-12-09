@@ -252,6 +252,28 @@ Turning it on in Azure (done in the portal, not by the pipeline):
    the sample data.
 6. Restore the backup on the Data and demo page. The Storage card there now says Azure SQL.
 
+**Email.** The engine records every email in an outbox and never sends anything. With the Function App
+setting `AURA_MAIL=graph`, `api/aura_api/mailer.py` also sends the emails each request added, after the
+request has saved, through Microsoft Graph from one mailbox (`AURA_MAIL_FROM`) to the work emails on the
+People list. Each result (sent, failed, or skipped when nobody has an email) is noted in `meta.mailLog`
+and shown on the Outbox page; a failed send never fails the request. Resets, restores, clearing and use
+case imports send nothing. `AURA_MAIL_REDIRECT` sends every email to one test address instead, with a note
+saying who it was for: use it in UAT. `AURA_APP_URL` adds an "Open in AURA" link. The Data and demo page
+says whether email is on.
+
+Turning it on in Azure (done in the portal, not by the pipeline):
+
+1. Create a shared mailbox for AURA in Exchange Online, for example `aura@<your domain>`.
+2. Let the Function App's managed identity send from that mailbox only, with Exchange Online's role based
+   access control for applications (an Exchange admin, in Exchange Online PowerShell): register the
+   identity with `New-ServicePrincipal`, make a management scope that matches only the AURA mailbox with
+   `New-ManagementScope`, and assign the role `Application Mail.Send` with `New-ManagementRoleAssignment
+   -CustomResourceScope`. Do not also grant `Mail.Send` in Entra ID: that would let it send as anyone.
+   See Microsoft's "Role Based Access Control for Applications in Exchange Online".
+3. Check it with `Test-ServicePrincipalAuthorization` against the AURA mailbox and against another one.
+4. Set `AURA_MAIL_FROM`, `AURA_APP_URL` and, in UAT, `AURA_MAIL_REDIRECT`. Then set `AURA_MAIL=graph`.
+5. Do something that sends an email and check the Outbox shows it as Sent.
+
 **The screens** (`web/src`) are React components. Start with `App.tsx` (the frame and navigation), then
 `pages/CasePage.tsx` (one use case). The case page asks the API for the case and the actions the person
 has, shows each action as a button, and opens `components/ActionDialog.tsx`, which draws whatever fields

@@ -1,3 +1,4 @@
 # Packages the Azure Functions host installs. The local dev server (dev_server.py) needs none of these.
 azure-functions>=1.20
 mssql-python>=1.0  # Azure SQL, used when AURA_SQL_CONNECTION is set
+azure-identity>=1.15  # managed identity for Microsoft Graph, used when AURA_MAIL=graph

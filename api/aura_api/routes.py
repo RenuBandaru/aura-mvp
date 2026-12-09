@@ -63,6 +63,9 @@ except ``GET /api/bootstrap``)::
 Errors come back as ``{"error": message}``: 400 when the engine refuses (the message is for people),
 404 when something does not exist.
 
+Email: every email is recorded in an outbox. With ``AURA_MAIL=graph``, the emails a request added are
+also sent through Microsoft Graph after it saves (see :mod:`aura_api.mailer`).
+
 Who is acting: for the local demo the React app sends the person picked in its "Viewing as" menu in
 ``X-Aura-Person``. With Microsoft sign-in on (app setting ``AURA_AUTH=entra``), that header is ignored:
 the signed-in user comes from ``X-MS-CLIENT-PRINCIPAL`` and is matched to a person on the People list
@@ -77,7 +80,7 @@ import traceback
 
 from aura_engine.errors import EngineError
 
-from . import auth
+from . import auth, mailer
 from . import people_admin as P
 from . import service as S
 from .service import NotFound
@@ -171,7 +174,10 @@ def dispatch(store, method: str, path: str, query: dict, body: dict | None, head
         if match and m == method:
             try:
                 with store.request():  # fresh data, and the engine reads this store's people
-                    return 200, fn(store, acting_person(store, headers), match.groupdict(), query or {}, body or {})
+                    before = mailer.keys(store.data) if mailer.settings()["on"] else set()
+                    out = fn(store, acting_person(store, headers), match.groupdict(), query or {}, body or {})
+                    mailer.send_new(store, before, path, store.now())  # only when AURA_MAIL=graph
+                    return 200, out
             except Conflict:
                 return 409, {"error": "Someone else changed AURA at the same moment, so this was not saved. Reload the page and try again."}
             except NotSignedIn:

@@ -53,7 +53,9 @@ export function MailList({ mails }: { mails: Mail[] }) {
         {mails.slice(0, 120).map((m, i) => (
           <details key={i} className="msg">
             <summary><b>{m.subject}</b><span className="chip">{m.kind || 'message'}</span>
-              <span className="muted small">To {m.to.map(name).join(', ')}</span><span className="muted small">{fdt(m.ts)}</span></summary>
+              <span className="muted small">To {m.to.map(name).join(', ')}</span><span className="muted small">{fdt(m.ts)}</span>
+              {m.delivery && <span className={'chip' + (m.delivery.status === 'sent' ? '' : ' bad')}
+                title={m.delivery.error || (m.delivery.sentTo || []).join(', ')}>{m.delivery.status === 'sent' ? 'Sent' : m.delivery.status === 'failed' ? 'Not sent' : 'Skipped'}</span>}</summary>
             <div className="body2" style={{ whiteSpace: 'normal' }}>
               <iframe className="mailframe" sandbox="" title="Message preview" loading="lazy" srcDoc={mailHtml({ ...m, c: m.ref })}
                 style={{ width: '100%', height: 520, border: '1px solid var(--line)', borderRadius: 8, background: '#fff' }} />
