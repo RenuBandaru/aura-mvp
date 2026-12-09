@@ -8,8 +8,10 @@ The whole data set is one dictionary, the same shape build 27 kept in the browse
 edit it or import a CSV on the deployed site, so real names live only in the deployed data file.
 
 :class:`Store` holds it in memory, guarded by a lock so two requests cannot change it at once, and can
-save it to a JSON file so data survives a restart. The Azure version will keep the same methods and
-store each case as a database row instead; nothing outside this module needs to change.
+save it to a JSON file so data survives a restart. :class:`aura_api.sql_store.SqlStore` keeps the same
+methods and saves to Azure SQL instead; nothing outside these modules needs to change.
+
+Every API request runs inside :meth:`Store.request`.
 """
 
 from __future__ import annotations
@@ -18,6 +20,7 @@ import json
 import os
 import threading
 import time
+from contextlib import contextmanager
 from pathlib import Path
 
 import aura_engine as E
@@ -56,6 +59,10 @@ def _migrate_renames(v):
             _migrate_renames(x)
 
 
+class Conflict(Exception):
+    """Another copy of the API saved first, so this change was not saved (the API answers 409)."""
+
+
 class Store:
     """The app's data, with simple load, save and reset."""
 
@@ -85,6 +92,13 @@ class Store:
             self.data["org"] = org.from_rules(self.data["rules"])
             self.data["rules"] = org.strip_org(self.data["rules"])
             self.save()
+
+    @contextmanager
+    def request(self):
+        """Run one API request. The JSON file store has one copy of the data, so it only points the engine
+        at this store's people; :class:`~aura_api.sql_store.SqlStore` also reloads if needed."""
+        self.activate()
+        yield
 
     def activate(self) -> None:
         """Point the engine at this store's people. Called before every request."""

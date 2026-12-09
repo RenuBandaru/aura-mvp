@@ -9,16 +9,18 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[2] / "api"))
 
 from aura_api import auth  # noqa: E402
 from aura_api.routes import dispatch  # noqa: E402
+
+from .stores import KINDS, new_store  # noqa: E402
 from aura_api.store import Store  # noqa: E402
 
 NOW = "1793804400000"
 
 
-@pytest.fixture
-def api(monkeypatch):
+@pytest.fixture(params=KINDS)
+def api(monkeypatch, request, tmp_path):
     monkeypatch.setenv("AURA_FIXED_NOW", NOW)
     monkeypatch.setenv("AURA_AUTH", "entra")
-    store = Store(None)
+    store = new_store(request.param, tmp_path)
 
     def call(method, path, email=None, entra_id=None, name="", body=None, headers=None, **query):
         h = dict(headers or {})

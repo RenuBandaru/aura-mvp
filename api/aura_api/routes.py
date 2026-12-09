@@ -81,6 +81,7 @@ from . import auth
 from . import people_admin as P
 from . import service as S
 from .service import NotFound
+from .store import Conflict
 
 PERSON_HEADER = "x-aura-person"
 
@@ -169,8 +170,10 @@ def dispatch(store, method: str, path: str, query: dict, body: dict | None, head
         match = pattern.match(path)
         if match and m == method:
             try:
-                store.activate()  # the engine reads this store's people
-                return 200, fn(store, acting_person(store, headers), match.groupdict(), query or {}, body or {})
+                with store.request():  # fresh data, and the engine reads this store's people
+                    return 200, fn(store, acting_person(store, headers), match.groupdict(), query or {}, body or {})
+            except Conflict:
+                return 409, {"error": "Someone else changed AURA at the same moment, so this was not saved. Reload the page and try again."}
             except NotSignedIn:
                 return 401, {"error": "Sign in to use AURA.", "signIn": auth.LOGIN_URL}
             except EngineError as e:
