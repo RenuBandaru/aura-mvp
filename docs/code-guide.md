@@ -169,7 +169,8 @@ the code in `actions.py` that decided it.
 
 | File | What it does |
 | --- | --- |
-| `store.py` | Holds the data (cases, tools, files, rules, people). Memory plus an optional JSON file locally; a database in Azure later. `activate()` hands the saved people to the engine before each request. |
+| `store.py` | Holds the data (cases, tools, files, rules, people). Memory plus an optional JSON file locally. Every request runs inside `request()`, which hands the saved people to the engine. |
+| `sql_store.py` | The same store, saved in Azure SQL (SQLite in the tests). See "Azure SQL" below. |
 | `views.py` | Turns engine results into what a screen needs: the queue, list rows, the case page, live form checks. Ports of small helpers from build 27's `ui.js`. |
 | `rules_admin.py` | The rules editor's questions about a draft: what each item is used by, whether it may be deleted, checks on one edited item, and What-if. Ports of build 27's `ui.js` rules section. |
 | `people_admin.py` | The demo admin's People page and Data page: add, edit and delete people, CSV templates, people and use case imports (every row checked first; any bad row means nothing changes), backup and restore, and the rule gaps left after people change. |
@@ -220,6 +221,37 @@ Turning it on in Azure (done in the portal, not by the pipeline):
    `TENANT_ID` with the tenant ID. Every page then needs a sign-in.
 4. Set `AURA_AUTH=entra` on the Function App.
 
+**Azure SQL.** With the Function App setting `AURA_SQL_CONNECTION`, data is kept in Azure SQL by
+`api/aura_api/sql_store.py`, which has the same methods as `Store`. The data keeps its shape; each use
+case, AI tool, file, person and rules version is one row holding the item as JSON (`js_json`, so audit
+hashes do not change), and `rules`, `meta` and `org` are rows of `aura_settings`. New fields on the form,
+the rules or the organization therefore need no schema change. `aura_people` also has `email` and
+`entra_id` columns for lookups.
+
+Azure may run several copies of the API. Each request first reads the revision number in `aura_state` and
+reloads only if another copy saved since. A save writes only the rows that changed, in one transaction,
+and only if the revision has not moved; otherwise nothing is written and the API answers 409 ("Someone
+else changed AURA at the same moment..."), and the next request starts from fresh data.
+
+Try it locally: `python api/dev_server.py --sqlite api/.data/aura.db` runs the same code on SQLite. The
+API tests run on both stores (`tests/api/stores.py`), and `tests/api/test_sql_store.py` covers reloads,
+conflicts and what is written.
+
+Turning it on in Azure (done in the portal, not by the pipeline):
+
+1. Create an Azure SQL database and set a Microsoft Entra admin on its server. Allow Azure services
+   through the server firewall.
+2. Turn on the Function App's system-assigned managed identity.
+3. In the database, as the Entra admin, run `api/sql/schema.sql`, then give the Function App access
+   (use the Function App's name):
+   `CREATE USER [aura-uat-api] FROM EXTERNAL PROVIDER; ALTER ROLE db_datareader ADD MEMBER [aura-uat-api]; ALTER ROLE db_datawriter ADD MEMBER [aura-uat-api];`
+4. Before switching, download a backup on the Data and demo page.
+5. Set `AURA_SQL_CONNECTION` on the Function App to
+   `Server=tcp:<server>.database.windows.net,1433;Database=<database>;Encrypt=yes;Authentication=ActiveDirectoryDefault`
+   (no password: it signs in as the managed identity). The first request fills the empty database with
+   the sample data.
+6. Restore the backup on the Data and demo page. The Storage card there now says Azure SQL.
+
 **The screens** (`web/src`) are React components. Start with `App.tsx` (the frame and navigation), then
 `pages/CasePage.tsx` (one use case). The case page asks the API for the case and the actions the person
 has, shows each action as a button, and opens `components/ActionDialog.tsx`, which draws whatever fields
@@ -236,5 +268,5 @@ Every build 27 screen is now in the React app, including the rules editor (`page
 `components/RuleEditors.tsx`).
 
 1. **Microsoft sign-in.** Built (see "Microsoft sign-in" above); it needs the Azure setup listed there.
-2. **Data that survives restarts in Azure.** A `Store` backed by Azure SQL, with the same methods.
+2. **Data that survives restarts in Azure.** Built (see "Azure SQL" above); it needs the Azure setup listed there.
 3. **Deploy to the BWC sandbox** once the above works locally.

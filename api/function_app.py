@@ -3,10 +3,13 @@
 One HTTP function catches every ``/api/...`` path and hands it to :func:`aura_api.routes.dispatch`,
 the same code the laptop dev server runs. Deploying therefore changes the host, not the behavior.
 
-Before this goes to the BWC sandbox, two things change (see docs/code-guide.md, "What comes next"):
+Two app settings decide how it runs (see docs/code-guide.md, "Azure SQL" and "Microsoft sign-in"):
 
-* **Data:** ``Store`` here keeps data in memory per running instance, which is fine for a demo but is
-  lost when Azure restarts the app. It will be replaced by a store backed by Azure SQL or Table storage.
+* **Data:** with ``AURA_SQL_CONNECTION`` set, data is kept in Azure SQL (``aura_api/sql_store.py``), shared
+  by every running copy of the app and kept across restarts. The connection string signs in with the
+  Function App's managed identity (``Authentication=ActiveDirectoryDefault``), so it holds no password.
+  Without it, data is kept in ``AURA_DATA_FILE`` or only in memory, which is lost when Azure restarts the
+  app and is not shared between copies.
 * **Sign-in:** with the app setting ``AURA_AUTH=entra``, the signed-in user arrives in the
   ``X-MS-CLIENT-PRINCIPAL`` header and is matched to a person on the People list (``aura_api/auth.py``).
   Without it, the person acting comes from the ``X-Aura-Person`` header ("Viewing as"). Turn it on only
@@ -17,7 +20,6 @@ Run locally with Azure Functions Core Tools: ``cd api && func start`` (needs ``l
 copy it from ``local.settings.sample.json``).
 """
 
-import json
 import os
 import sys
 from pathlib import Path
@@ -31,7 +33,17 @@ from aura_api.routes import dispatch  # noqa: E402
 from aura_api.store import Store  # noqa: E402
 from aura_engine.jsx import js_json  # noqa: E402
 
-store = Store(os.environ.get("AURA_DATA_FILE") or None)
+def make_store() -> Store:
+    conn_str = os.environ.get("AURA_SQL_CONNECTION")
+    if conn_str:
+        import mssql_python  # Microsoft's SQL Server driver; needs no separate ODBC install
+
+        from aura_api.sql_store import SqlStore
+        return SqlStore(lambda: mssql_python.connect(conn_str))
+    return Store(os.environ.get("AURA_DATA_FILE") or None)
+
+
+store = make_store()
 app = func.FunctionApp(http_auth_level=func.AuthLevel.ANONYMOUS)
 
 

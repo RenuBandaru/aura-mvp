@@ -9,6 +9,8 @@ import pytest
 sys.path.insert(0, str(Path(__file__).resolve().parents[2] / "api"))
 
 from aura_api.routes import dispatch  # noqa: E402
+
+from .stores import KINDS, new_store  # noqa: E402
 from aura_api.store import Store  # noqa: E402
 from aura_engine import constants  # noqa: E402
 
@@ -20,10 +22,10 @@ PEOPLE_CSV = ("Name,Email,Role,Business unit,Title or area\r\n"
               "Ada Advisor,ada.advisor@example.com,Advisor,Plant operations and manufacturing,AI adoption\r\n")
 
 
-@pytest.fixture
-def api(monkeypatch):
+@pytest.fixture(params=KINDS)
+def api(monkeypatch, request, tmp_path):
     monkeypatch.setenv("AURA_FIXED_NOW", NOW)
-    store = Store(None)
+    store = new_store(request.param, tmp_path)
 
     def call(method, path, pid="p_admin", body=None, **query):
         return dispatch(store, method, path, query, body, {"X-Aura-Person": pid} if pid else {})

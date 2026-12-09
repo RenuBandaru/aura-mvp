@@ -2,6 +2,9 @@
 
     python api/dev_server.py            API on http://localhost:7071, data kept in api/.data/aura.json
     python api/dev_server.py --memory   start fresh every time, save nothing
+    python api/dev_server.py --sqlite api/.data/aura.db
+                                        keep the data in a SQLite file through the SQL store, the same
+                                        code that uses Azure SQL in Azure (see aura_api/sql_store.py)
     python api/dev_server.py --sign-in-as jane.example@example.com
                                         try Microsoft sign-in locally: every request is made as this
                                         signed-in user, as if Azure had signed them in (see aura_api/auth.py)
@@ -84,6 +87,7 @@ def main():
     ap = argparse.ArgumentParser(description="Run the AURA API (and the built React app) locally.")
     ap.add_argument("--port", type=int, default=7071)
     ap.add_argument("--memory", action="store_true", help="do not save data between runs")
+    ap.add_argument("--sqlite", metavar="FILE", help="keep the data in this SQLite file through the SQL store")
     ap.add_argument("--sign-in-as", metavar="EMAIL", help="turn Microsoft sign-in on and act as this signed-in user")
     ap.add_argument("--name", default="", help="the signed-in user's name, with --sign-in-as")
     ap.add_argument("--entra-id", default=None, help="the signed-in user's Entra object ID, with --sign-in-as (default: made from the email)")
@@ -93,7 +97,18 @@ def main():
         os.environ["AURA_AUTH"] = "entra"
         principal = auth.encode(args.sign_in_as, args.name, args.entra_id or "dev-" + args.sign_in_as.lower())
         print("Microsoft sign-in is on. Every request is made as " + args.sign_in_as + ".")
-    store = Store(None if args.memory else HERE / ".data" / "aura.json")
+    if args.sqlite:
+        import sqlite3
+
+        from aura_api.sql_store import SqlStore, create_schema
+        new = not Path(args.sqlite).exists()
+        Path(args.sqlite).parent.mkdir(parents=True, exist_ok=True)
+        connect = lambda: sqlite3.connect(args.sqlite, check_same_thread=False)  # noqa: E731
+        if new:
+            create_schema(connect(), "sqlite")
+        store = SqlStore(connect)
+    else:
+        store = Store(None if args.memory else HERE / ".data" / "aura.json")
     server = ThreadingHTTPServer(("127.0.0.1", args.port), make_handler(store, principal))
     print(f"AURA is running on http://localhost:{args.port}  (Ctrl+C to stop)")
     if not (WEB_DIST / "index.html").is_file():

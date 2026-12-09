@@ -260,7 +260,7 @@ def admin_info(store: Store, pid: str) -> dict:
     _admin(pid, "Only the demo admin can see the demo controls.")
     meta = store.data["meta"]
     return {"clockOffsetMs": int(meta.get("clockOffsetMs") or 0), "adminLog": list(reversed(meta.get("adminLog") or []))[:8],
-            "storage": "file" if store.path else "memory", "sampleCases": len(E.build_seed(clock_ms())["cases"])}
+            "storage": getattr(store, "kind", None) or ("file" if store.path else "memory"), "sampleCases": len(E.build_seed(clock_ms())["cases"])}
 
 
 # ---- audit log ----

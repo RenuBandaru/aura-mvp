@@ -13,15 +13,17 @@ import pytest
 sys.path.insert(0, str(Path(__file__).resolve().parents[2] / "api"))
 
 from aura_api.routes import dispatch  # noqa: E402
+
+from .stores import KINDS, new_store  # noqa: E402
 from aura_api.store import Store  # noqa: E402
 
 NOW = "1793804400000"
 
 
-@pytest.fixture
-def api(monkeypatch):
+@pytest.fixture(params=KINDS)
+def api(monkeypatch, request, tmp_path):
     monkeypatch.setenv("AURA_FIXED_NOW", NOW)
-    store = Store(None)
+    store = new_store(request.param, tmp_path)
 
     def call(method, path, pid="p_elena", body=None, **query):
         return dispatch(store, method, path, query, body, {"X-Aura-Person": pid} if pid else {})
@@ -293,7 +295,7 @@ def test_demo_clock_and_admin_events(api):
     assert api("POST", "/api/admin/clock", pid="p_admin", body={"days": 3})[1]["clockOffsetMs"] == 3 * 86400000
     assert api("GET", "/api/bootstrap")[1]["clockOffsetMs"] == 3 * 86400000
     info = api("GET", "/api/admin/info", pid="p_admin")[1]
-    assert info["clockOffsetMs"] == 3 * 86400000 and info["sampleCases"] == 18 and info["storage"] == "memory"
+    assert info["clockOffsetMs"] == 3 * 86400000 and info["sampleCases"] == 18 and info["storage"] in ("memory", "sql")
     assert api("GET", "/api/admin/info", pid="p_elena")[0] == 400
     saved = api("GET", "/api/admin/backup", pid="p_admin")[1]["json"]
     api("POST", "/api/admin/clock", pid="p_admin", body={"days": 0})

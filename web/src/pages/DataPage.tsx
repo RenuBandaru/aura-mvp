@@ -8,7 +8,7 @@ import { useApp } from '../state';
 import { fdatetime } from '../format';
 import { PageHead, useLoad } from '../components/bits';
 
-interface AdminInfo { clockOffsetMs: number; adminLog: { at: number; by: string; what: string }[]; storage: 'file' | 'memory'; sampleCases: number }
+interface AdminInfo { clockOffsetMs: number; adminLog: { at: number; by: string; what: string }[]; storage: 'file' | 'memory' | 'sql'; sampleCases: number }
 interface ImportResult { applied: boolean; errors?: string[]; moreErrors?: number; added?: number; updated?: number; removed?: number; ruleGaps?: string[]; ids?: string[]; skippedColumns?: string[] }
 
 export function DataPage() {
@@ -140,7 +140,8 @@ export function DataPage() {
             : <p className="muted">No imports, restores or resets yet.</p>}
         </div>
         <div className="card"><h2>Storage</h2>
-          <p>{info?.storage === 'file' ? 'Saved to a file on the server. Everyone with access sees the same data, and changes are kept when the server restarts.'
+          <p>{info?.storage === 'sql' ? 'Saved in the Azure SQL database. Everyone with access sees the same data, and changes are kept when the server restarts.'
+            : info?.storage === 'file' ? 'Saved to a file on the server. Everyone with access sees the same data, and changes are kept when the server restarts.'
             : 'Kept in memory on the server. Everyone with access sees the same data, but changes are lost when the server restarts.'}</p>
         </div>
       </div>
