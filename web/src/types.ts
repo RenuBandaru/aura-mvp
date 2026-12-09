@@ -7,6 +7,10 @@ export type Dict = Record<string, any>;
 export interface Person { id: string; name: string; role: string; roleLabel: string; title: string; unit: string; email?: string }
 
 export interface Bootstrap {
+  /** "entra" when Microsoft sign-in is on: ``me`` is then the signed-in person and "Viewing as" is hidden. */
+  authMode: 'demo' | 'entra';
+  me: string | null;
+  logoutUrl: string | null;
   people: Person[];
   rules: Dict;
   stageLabels: Record<string, string>;

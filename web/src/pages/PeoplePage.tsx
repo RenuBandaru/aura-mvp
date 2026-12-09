@@ -7,7 +7,7 @@ import { useApp } from '../state';
 import { PageHead, useLoad } from '../components/bits';
 
 interface Row { id: string; name: string; email: string; role: string; roleLabel: string; unit: string; unitLabel: string;
-  title: string; cases: number; tools: number; rules: string[]; deleteBlock: string }
+  title: string; signedIn: boolean; addedAtSignIn: boolean; cases: number; tools: number; rules: string[]; deleteBlock: string }
 interface Page { people: Row[]; roles: { id: string; label: string }[]; units: { id: string; label: string }[]; ruleGaps: string[] }
 type Draft = { id?: string; name: string; email: string; role: string; unit: string; title: string };
 
@@ -16,7 +16,7 @@ export function PeoplePage() {
   const { data, error, reload } = useLoad(() => get<Page>('/people'), [me.id]);
   const [edit, setEdit] = useState<Draft | null>(null);
   const [q, setQ] = useState('');
-  if (me.role !== 'admin') return <div className="callout warn">Switch "Viewing as" to the Demo admin to manage people.</div>;
+  if (me.role !== 'admin') return <div className="callout warn">Only the Demo admin can manage people.</div>;
   if (error) return <div className="callout bad">{error}</div>;
   if (!data) return <p className="muted">Loading...</p>;
 
@@ -24,6 +24,10 @@ export function PeoplePage() {
   const remove = async (r: Row) => {
     if (!window.confirm('Delete ' + r.name + '?')) return;
     try { await post('/people/' + r.id + '/delete'); done(r.name + ' deleted.'); } catch (e: any) { toast(e.message, true); }
+  };
+  const unlink = async (r: Row) => {
+    if (!window.confirm('Unlink ' + r.name + ' from Microsoft sign-in? Their next sign-in is matched by email again.')) return;
+    try { await post('/people/' + r.id + '/unlink'); done(r.name + ' unlinked.'); } catch (e: any) { toast(e.message, true); }
   };
   const shown = data.people.filter(p => !q || (p.name + ' ' + p.email + ' ' + p.roleLabel + ' ' + p.title + ' ' + p.unitLabel).toLowerCase().includes(q.toLowerCase()));
 
@@ -42,7 +46,10 @@ export function PeoplePage() {
           <thead><tr><th>Name</th><th>Role</th><th>Business unit and department</th><th>Title or area</th><th>Named on</th><th></th></tr></thead>
           <tbody>{shown.map(p => (
             <tr key={p.id}>
-              <td><b>{p.name}</b>{p.email && <div className="small muted">{p.email}</div>}</td>
+              <td><b>{p.name}</b>{p.email && <div className="small muted">{p.email}</div>}
+                {(p.signedIn || p.addedAtSignIn) && <div className="small">{p.signedIn && <>Signed in with Microsoft <button className="btn sm" title="Forget their Microsoft account, so the next sign-in is matched by email" onClick={() => unlink(p)}>Unlink</button></>}
+                  {p.signedIn && p.addedAtSignIn ? ' ' : ''}
+                  {p.addedAtSignIn && <div><b>Added at first sign-in: check their role</b></div>}</div>}</td>
               <td>{p.roleLabel}</td>
               <td>{p.unitLabel || <span className="muted">None</span>}</td>
               <td>{p.title}</td>

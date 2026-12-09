@@ -186,7 +186,39 @@ Live form checks: `views.form_preview` also returns `sectionGaps` (the counts on
 and `softGaps` (the "Before you submit" check), so the screens only show them.
 
 Who is acting: the React app sends the person picked in **Viewing as** in an `X-Aura-Person` header. With
-Microsoft sign-in, that header is replaced by the signed-in user.
+Microsoft sign-in on, that header is ignored and the signed-in user is used instead (next section).
+
+**Microsoft sign-in.** Off unless the API's app setting `AURA_AUTH` is `entra`. Azure signs people in
+before a request reaches the API and passes the user in the `X-MS-CLIENT-PRINCIPAL` header;
+`api/aura_api/auth.py` reads it. Entra only says who someone is. **Roles always come from AURA's People
+list**, never from Entra groups. `people_admin.signed_in_person` finds the person:
+
+1. by Entra object ID (`entraId` on the person), then
+2. by email, ignoring case (the same match the people and organization imports use). The Entra ID is
+   saved on that person, so later sign-ins match by ID even if their email changes;
+3. otherwise it adds them as a **Submitter**, marked `addedAtSignIn`, for the admin to review on the
+   People list. Saving the person there clears the mark.
+
+If an email is already linked to a different Entra ID, sign-in is refused until the admin uses
+**Unlink** on the People list. Edits and people imports keep a saved Entra ID; the people export has an
+Entra ID column, and an import may include one. A request without a sign-in gets 401, and the React app
+sends the browser to `/.auth/login/aad`. The header shows "Signed in as" and a Sign out link instead of
+"Viewing as".
+
+Try it locally: `python api/dev_server.py --sign-in-as someone@example.com` turns sign-in on and makes
+every request as that user (add `--name` and `--entra-id` if wanted). Before turning it on anywhere, put
+the admin's work email on the Demo admin person, or nobody will be able to manage people.
+
+Turning it on in Azure (done in the portal, not by the pipeline):
+
+1. Register an app in Entra ID for this tenant only, with the redirect URI
+   `https://<website>/.auth/login/aad/callback`, and create a client secret.
+2. On the Static Web App (Standard plan): add the settings `AZURE_CLIENT_ID` and `AZURE_CLIENT_SECRET`,
+   and link the Function App as its API backend, so the API can only be reached through the website.
+   Otherwise anyone could send their own `X-MS-CLIENT-PRINCIPAL` header.
+3. Copy `deploy/staticwebapp.config.entra.json` to `web/public/staticwebapp.config.json`, replacing
+   `TENANT_ID` with the tenant ID. Every page then needs a sign-in.
+4. Set `AURA_AUTH=entra` on the Function App.
 
 **The screens** (`web/src`) are React components. Start with `App.tsx` (the frame and navigation), then
 `pages/CasePage.tsx` (one use case). The case page asks the API for the case and the actions the person
@@ -203,6 +235,6 @@ with `.map`. The official tutorial at react.dev covers all three.
 Every build 27 screen is now in the React app, including the rules editor (`pages/RulesPage.tsx` and
 `components/RuleEditors.tsx`).
 
-1. **Microsoft sign-in.** MSAL in React, Entra ID in front of the API, and a mapping from signed-in users to AURA people.
+1. **Microsoft sign-in.** Built (see "Microsoft sign-in" above); it needs the Azure setup listed there.
 2. **Data that survives restarts in Azure.** A `Store` backed by Azure SQL, with the same methods.
 3. **Deploy to the BWC sandbox** once the above works locally.

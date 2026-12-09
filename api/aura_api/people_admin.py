@@ -4,7 +4,8 @@ The people behind "Viewing as" live in the data file (``store.people``), so the 
 real team on the deployed site. Real names therefore never enter this repository: the templates here
 hold invented example rows only.
 
-* :func:`people_page`, :func:`save_person`, :func:`delete_person`: the People page.
+* :func:`people_page`, :func:`save_person`, :func:`delete_person`, :func:`unlink_sign_in`: the People page.
+* :func:`signed_in_person`: the person a Microsoft Entra sign-in belongs to (see :mod:`aura_api.auth`).
 * :func:`import_people` and :func:`import_cases`: CSV imports on the Data page. A file with any bad row
   changes nothing; the answer lists the rows to fix.
 * :func:`backup` and :func:`restore`: the whole data set as one JSON file.
@@ -44,6 +45,7 @@ PEOPLE_COLUMNS = {
     "name": "name", "full name": "name", "email": "email", "work email": "email", "e-mail": "email",
     "role": "role", "aura role": "role", "business unit": "unit", "unit": "unit", "bu": "unit",
     "title": "title", "job title": "title", "title or area": "title", "area": "title", "area covered": "title",
+    "entra id": "entraId", "entra object id": "entraId", "object id": "entraId",
 }
 # Column headings accepted in the use case CSV. Besides the suggestion itself (ID, title, description,
 # submitter, unit), a row can fill fields of the use case form. Risk answers (one column per question,
@@ -183,6 +185,7 @@ def _row(p: dict, refs: dict, units: dict) -> dict:
         parts = ([str(r["cases"]) + " use case(s)"] if r["cases"] else []) + ([str(r["tools"]) + " AI tool(s)"] if r["tools"] else []) + r["rules"]
         block = "Named on " + ", ".join(parts) + "."
     return {**views.person_view(p), "email": p.get("email", ""), "unitLabel": units.get(p.get("unit") or "", ""),
+            "signedIn": bool(p.get("entraId")), "addedAtSignIn": bool(p.get("addedAtSignIn")),
             "cases": r["cases"], "tools": r["tools"], "rules": r["rules"], "deleteBlock": block}
 
 
@@ -215,9 +218,15 @@ def _clean_person(people: list[dict], rules: dict, raw: dict, existing: dict | N
         raise EngineError("Someone else already has the email " + email + ".")
     if existing and existing["id"] == ADMIN_ID and role != "admin":
         raise EngineError("The demo admin keeps the admin role.")
+    entra_id = _norm(raw.get("entraId")) or (existing or {}).get("entraId")  # kept when the form or a file has none
+    if entra_id and any(p.get("entraId") == entra_id and p["id"] != pid for p in people):
+        raise EngineError("Someone else is already linked to the Entra ID " + entra_id + ".")
     out = {"id": pid or "", "unit": unit, "name": name, "role": role, "title": _norm(raw.get("title"))}
     if email:
         out["email"] = email
+    if entra_id:
+        out["entraId"] = entra_id
+    # "addedAtSignIn" is dropped here: once the admin has saved the person, they have been reviewed.
     return out
 
 
@@ -238,6 +247,57 @@ def save_person(store: Store, pid: str, raw: dict) -> dict:
             store.people.append(p)
         store.save()
     return people_page(store, pid)
+
+
+def unlink_sign_in(store: Store, pid: str, target: str) -> dict:
+    """Forget the Entra ID saved on a person, so their next sign-in is matched by email again."""
+    _admin(pid)
+    with store.lock:
+        p = store.person(target)
+        if not p:
+            raise EngineError("That person is no longer in the list. Reload the page.")
+        if p.pop("entraId", None):
+            store.log_admin(pid, "Unlinked " + p["name"] + " from Microsoft sign-in")
+            store.save()
+    return people_page(store, pid)
+
+
+def signed_in_person(store: Store, who: dict) -> str:
+    """The id of the person a Microsoft Entra sign-in belongs to. ``who`` comes from :func:`aura_api.auth.principal`.
+
+    Roles always come from the People list, never from Entra:
+
+    1. A person with this Entra ID.
+    2. Otherwise a person with this email (ignoring case), the same match the people and organization
+       imports use. Their Entra ID is saved, so later sign-ins match by ID even if the email changes.
+    3. Otherwise a new person with the Submitter role, marked ``addedAtSignIn`` for the admin to review.
+    """
+    entra_id, email = who.get("entraId"), (who.get("email") or "").lower()
+    with store.lock:
+        p = next((x for x in store.people if entra_id and x.get("entraId") == entra_id), None)
+        if p:
+            return p["id"]
+        p = next((x for x in store.people if email and x.get("email", "").lower() == email), None)
+        if p:
+            if entra_id and p.get("entraId"):  # this email is linked to a different Microsoft account
+                raise EngineError("Your email is linked to a different Microsoft account in AURA. Ask the AURA admin to unlink it.")
+            if entra_id:
+                p["entraId"] = entra_id
+                store.log_admin(p["id"], "Linked " + p["name"] + " to Microsoft sign-in")
+                store.save()
+            return p["id"]
+        if not email:
+            raise EngineError("Your Microsoft sign-in did not include an email address, so AURA cannot find you. Ask the AURA admin to add you.")
+        name = _norm(who.get("name")) or email
+        p = {"id": _new_id(name, {x["id"] for x in store.people}), "unit": "", "name": name, "role": "submitter",
+             "title": "", "email": email, "addedAtSignIn": True}
+        if entra_id:
+            p["entraId"] = entra_id
+        store.people.append(p)
+        store.activate()
+        store.log_admin(p["id"], "Added " + name + " as a Submitter at first sign-in")
+        store.save()
+        return p["id"]
 
 
 def delete_person(store: Store, pid: str, target: str) -> dict:
@@ -298,15 +358,16 @@ def cases_template(store: Store, pid: str) -> dict:
 def people_export(store: Store, pid: str) -> dict:
     _admin(pid)
     units = {u["id"]: u["label"] for u in store.rules.get("units") or []}
-    rows = [PEOPLE_TEMPLATE[0]] + [[p["name"], p.get("email", ""), constants.ROLE_LABEL.get(p["role"], p["role"]),
-                                    units.get(p.get("unit") or "", ""), p.get("title", "")] for p in store.people]
+    rows = [PEOPLE_TEMPLATE[0] + ["Entra ID"]] + [[p["name"], p.get("email", ""), constants.ROLE_LABEL.get(p["role"], p["role"]),
+                                    units.get(p.get("unit") or "", ""), p.get("title", ""), p.get("entraId", "")] for p in store.people]
     return {"filename": "aura-people.csv", "csv": _csv_text(rows)}
 
 
 def import_people(store: Store, pid: str, text: str, mode: str = "merge") -> dict:
     """Add or update people from a CSV. ``mode`` ``"replace"`` also removes everyone not in the file.
 
-    People are matched by email, then by name. Nothing changes unless every row is valid.
+    People are matched by Entra ID (when the file has that column), then email, then name. A saved
+    Entra ID is kept when the row has none. Nothing changes unless every row is valid.
     """
     _admin(pid)
     rows, errors, skipped = _read_csv(text, PEOPLE_COLUMNS)
@@ -316,7 +377,8 @@ def import_people(store: Store, pid: str, text: str, mode: str = "merge") -> dic
         people = [dict(p) for p in store.people]
         seen, added, updated = set(), 0, 0
         for line, raw in rows:
-            match = next((p for p in people if raw.get("email") and p.get("email", "").lower() == raw["email"].lower()), None) \
+            match = next((p for p in people if raw.get("entraId") and p.get("entraId") == raw["entraId"]), None) \
+                or next((p for p in people if raw.get("email") and p.get("email", "").lower() == raw["email"].lower()), None) \
                 or next((p for p in people if p["name"].lower() == raw.get("name", "").lower()), None)
             try:
                 p = _clean_person(people, store.rules, raw, match)  # checked against the list being built

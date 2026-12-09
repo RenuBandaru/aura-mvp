@@ -63,9 +63,11 @@ except ``GET /api/bootstrap``)::
 Errors come back as ``{"error": message}``: 400 when the engine refuses (the message is for people),
 404 when something does not exist.
 
-Who is acting: for the local demo the React app sends the person picked in its "Viewing as" menu.
-With Microsoft sign-in this header is replaced by the signed-in user, mapped to a person
-(see docs/code-guide.md, "What comes next").
+Who is acting: for the local demo the React app sends the person picked in its "Viewing as" menu in
+``X-Aura-Person``. With Microsoft sign-in on (app setting ``AURA_AUTH=entra``), that header is ignored:
+the signed-in user comes from ``X-MS-CLIENT-PRINCIPAL`` and is matched to a person on the People list
+(see :mod:`aura_api.auth` and :func:`aura_api.people_admin.signed_in_person`). A request without a
+sign-in then gets 401.
 """
 
 from __future__ import annotations
@@ -75,6 +77,7 @@ import traceback
 
 from aura_engine.errors import EngineError
 
+from . import auth
 from . import people_admin as P
 from . import service as S
 from .service import NotFound
@@ -83,7 +86,7 @@ PERSON_HEADER = "x-aura-person"
 
 # (method, path pattern, handler(store, pid, match, query, body)). The first match wins.
 ROUTES = [
-    ("GET", r"/api/bootstrap", lambda st, pid, m, q, b: S.bootstrap(st)),
+    ("GET", r"/api/bootstrap", lambda st, pid, m, q, b: S.bootstrap(st, pid if auth.enabled() else None)),
     ("GET", r"/api/queue", lambda st, pid, m, q, b: S.queue(st, pid)),
     ("GET", r"/api/cases", lambda st, pid, m, q, b: S.list_cases(st, pid)),
     ("POST", r"/api/cases", lambda st, pid, m, q, b: S.create_case(st, pid, b.get("title"), b.get("idea"), b.get("unitId"))),
@@ -125,6 +128,7 @@ ROUTES = [
     ("POST", r"/api/admin/tamper", lambda st, pid, m, q, b: S.tamper(st, pid)),
     ("GET", r"/api/people", lambda st, pid, m, q, b: P.people_page(st, pid)),
     ("POST", r"/api/people", lambda st, pid, m, q, b: P.save_person(st, pid, b.get("person"))),
+    ("POST", r"/api/people/(?P<id>[\w-]+)/unlink", lambda st, pid, m, q, b: P.unlink_sign_in(st, pid, m["id"])),
     ("POST", r"/api/people/(?P<id>[\w-]+)/delete", lambda st, pid, m, q, b: P.delete_person(st, pid, m["id"])),
     ("GET", r"/api/admin/people/template", lambda st, pid, m, q, b: P.people_template(st, pid)),
     ("GET", r"/api/admin/people/export", lambda st, pid, m, q, b: P.people_export(st, pid)),
@@ -141,8 +145,22 @@ _COMPILED = [(method, re.compile(pattern + r"/?\Z"), fn) for method, pattern, fn
 
 
 def actor_id(headers: dict) -> str | None:
-    """The person acting, from the request headers (case-insensitive)."""
+    """The person picked in "Viewing as", from the request headers (case-insensitive). Used only while sign-in is off."""
     return next((v for k, v in headers.items() if k.lower() == PERSON_HEADER), None)
+
+
+class NotSignedIn(Exception):
+    """Sign-in is on and the request has no signed-in user."""
+
+
+def acting_person(store, headers: dict) -> str | None:
+    """The id of the person acting: the signed-in user when sign-in is on, otherwise "Viewing as"."""
+    if not auth.enabled():
+        return actor_id(headers)
+    who = auth.principal(headers)
+    if not who:
+        raise NotSignedIn()
+    return P.signed_in_person(store, who)
 
 
 def dispatch(store, method: str, path: str, query: dict, body: dict | None, headers: dict) -> tuple[int, object]:
@@ -152,7 +170,9 @@ def dispatch(store, method: str, path: str, query: dict, body: dict | None, head
         if match and m == method:
             try:
                 store.activate()  # the engine reads this store's people
-                return 200, fn(store, actor_id(headers), match.groupdict(), query or {}, body or {})
+                return 200, fn(store, acting_person(store, headers), match.groupdict(), query or {}, body or {})
+            except NotSignedIn:
+                return 401, {"error": "Sign in to use AURA.", "signIn": auth.LOGIN_URL}
             except EngineError as e:
                 return 400, {"error": e.message}
             except NotFound as e:

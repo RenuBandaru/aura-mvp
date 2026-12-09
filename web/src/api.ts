@@ -1,5 +1,6 @@
-// Every call to the Python API goes through here. The person picked in "Viewing as" is sent with
-// each request; with Microsoft sign-in this header is replaced by the signed-in user's token.
+// Every call to the Python API goes through here. In the local demo the person picked in "Viewing as"
+// is sent with each request. With Microsoft sign-in on, Azure adds the signed-in user to each request
+// and the API ignores "Viewing as", so nothing is sent (setActingAs('')).
 
 let actingAs = '';
 export const setActingAs = (pid: string) => { actingAs = pid; };
@@ -10,10 +11,15 @@ export class ApiError extends Error {}
 async function call<T>(method: 'GET' | 'POST', path: string, body?: unknown): Promise<T> {
   const res = await fetch('/api' + path, {
     method,
-    headers: { 'Content-Type': 'application/json', 'X-Aura-Person': actingAs },
+    headers: actingAs ? { 'Content-Type': 'application/json', 'X-Aura-Person': actingAs } : { 'Content-Type': 'application/json' },
     body: body === undefined ? undefined : JSON.stringify(body),
   });
   const data = await res.json().catch(() => ({ error: 'The server sent an unreadable answer.' }));
+  // Not signed in (or the sign-in expired): go to the Microsoft sign-in page and come back here after.
+  if (res.status === 401 && data.signIn) {
+    window.location.href = data.signIn + '?post_login_redirect_uri=' + encodeURIComponent(window.location.pathname + window.location.hash);
+    throw new ApiError('Signing you in...');
+  }
   if (!res.ok) throw new ApiError(data.error || 'Request failed (' + res.status + ').');
   return data as T;
 }

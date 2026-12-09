@@ -24,7 +24,7 @@ from aura_engine.rules import norm_rules
 from aura_engine.tools import TOOL_STATUS, next_tool_id
 from aura_engine.jsx import clone
 
-from . import org, rules_admin, views
+from . import auth, org, rules_admin, views
 from .store import Store, clock_ms
 
 DAY_MS = 86400000
@@ -53,10 +53,16 @@ def _case(store: Store, case_id: str) -> dict:
 
 # ---- reading ----
 
-def bootstrap(store: Store) -> dict:
-    """What the app loads once: people, rules and labels."""
+def bootstrap(store: Store, signed_in: str | None = None) -> dict:
+    """What the app loads once: people, rules and labels.
+
+    ``signed_in`` is the signed-in person's id when Microsoft sign-in is on. The app then shows that
+    person instead of the "Viewing as" menu (``authMode`` "entra"); otherwise ``authMode`` is "demo".
+    """
     rules = store.rules
-    return {"people": [views.person_view(p) for p in PEOPLE], "rules": rules, "stageLabels": constants.STAGE_LABEL,
+    return {"authMode": "entra" if signed_in else "demo", "me": signed_in,
+            "logoutUrl": auth.LOGOUT_URL + "?post_logout_redirect_uri=/" if signed_in else None,
+            "people": [views.person_view(p) for p in PEOPLE], "rules": rules, "stageLabels": constants.STAGE_LABEL,
             "tierLabels": constants.TIER_LABEL, "roleLabels": constants.ROLE_LABEL, "stages": constants.STAGES,
             "formFields": FORM_FIELDS, "toolStatus": TOOL_STATUS, "scopeOpts": constants.SCOPE_OPTS, "autonomyOpts": constants.AUTONOMY_OPTS,
             "ongoingBasis": ONGOING_BASIS, "ctlStatus": CTL_STATUS,
