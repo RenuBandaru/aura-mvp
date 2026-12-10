@@ -572,6 +572,6 @@ details.msg pre { white-space: pre-wrap; font: inherit; margin: 8px 0 0; }
   border-radius: 6px; padding: 8px 10px; font-size: 13px; line-height: 1.45; color: #1d2b36; box-shadow: 0 6px 18px rgba(0,0,0,.15); font-weight: 400; font-style: normal; text-align: left; white-space: normal; }
 
 /* Organization page */
-.orgtab tr.orgunit td { background: #eef3f7; font-weight: 600; }
+.orgtab tr.orgunit td { background: var(--surface-2); border-top: 2px solid var(--line); font-weight: 600; }  /* follows light and dark mode */
 .orgtab tr.off td { opacity: .55; }
-.orgtab input[type=text] { width: 100%; min-width: 160px; }
+.orgtab input[type=text], .orgtab select { width: 100%; min-width: 160px; background: var(--surface); color: var(--ink); border: 1px solid var(--line-2); border-radius: 6px; padding: 5px 7px; }
