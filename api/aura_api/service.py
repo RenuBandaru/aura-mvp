@@ -24,7 +24,7 @@ from aura_engine.rules import norm_rules
 from aura_engine.tools import TOOL_STATUS, next_tool_id
 from aura_engine.jsx import clone
 
-from . import auth, org, rules_admin, views
+from . import auth, mailer, org, rules_admin, views
 from .store import Store, clock_ms
 
 DAY_MS = 86400000
@@ -60,7 +60,7 @@ def bootstrap(store: Store, signed_in: str | None = None) -> dict:
     person instead of the "Viewing as" menu (``authMode`` "entra"); otherwise ``authMode`` is "demo".
     """
     rules = store.rules
-    return {"authMode": "entra" if signed_in else "demo", "me": signed_in,
+    return {"authMode": "entra" if signed_in else "demo", "me": signed_in, "mailSending": mailer.status()["sending"],
             "logoutUrl": auth.LOGOUT_URL + "?post_logout_redirect_uri=/" if signed_in else None,
             "people": [views.person_view(p) for p in PEOPLE], "rules": rules, "stageLabels": constants.STAGE_LABEL,
             "tierLabels": constants.TIER_LABEL, "roleLabels": constants.ROLE_LABEL, "stages": constants.STAGES,
@@ -260,7 +260,7 @@ def admin_info(store: Store, pid: str) -> dict:
     _admin(pid, "Only the demo admin can see the demo controls.")
     meta = store.data["meta"]
     return {"clockOffsetMs": int(meta.get("clockOffsetMs") or 0), "adminLog": list(reversed(meta.get("adminLog") or []))[:8],
-            "storage": getattr(store, "kind", None) or ("file" if store.path else "memory"), "sampleCases": len(E.build_seed(clock_ms())["cases"])}
+            "storage": getattr(store, "kind", None) or ("file" if store.path else "memory"), "mail": mailer.status(), "sampleCases": len(E.build_seed(clock_ms())["cases"])}
 
 
 # ---- audit log ----

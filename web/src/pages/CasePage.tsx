@@ -178,7 +178,7 @@ export function CasePage({ id }: { id: string }) {
             <div className="tabs" role="tablist" aria-label="Use case sections">{tabs.map(([k, l]) => <button key={k} role="tab" aria-selected={k === cur} onClick={() => setTab(k)}>{l}</button>)}</div>
             <div className="stack">{tabs.find(t => t[0] === cur)?.[2]}</div>
           </div>
-          <p className="small muted">{(c.outbox || []).length} simulated message{(c.outbox || []).length === 1 ? '' : 's'} for this case. <a href={'#/outbox/' + c.id}>View in outbox</a></p>
+          <p className="small muted">{(c.outbox || []).length} {boot.mailSending ? '' : 'simulated '}message{(c.outbox || []).length === 1 ? '' : 's'} for this case. <a href={'#/outbox/' + c.id}>View in outbox</a></p>
         </div>
         <aside className="rail" aria-label="Actions and facts">
           <div className="card"><h2>Next step</h2>
@@ -289,7 +289,7 @@ function ReqModal({ items, onSend, onClose }: { items: Dict[]; onSend: () => voi
   items.forEach(i => { (by[i.pid] = by[i.pid] || []).push(i); });
   const ids = Object.keys(by), fresh = ids.filter(p => by[p].some(i => !i.already));
   return <Backdrop onClose={onClose}><div className="modal plain" role="dialog" aria-modal="true" aria-label="Send confirmation requests"><h3>Send confirmation requests</h3>
-    <p className="small muted" style={{ margin: '4px 0 8px' }}>These people will each receive an email (simulated in this prototype) asking them to confirm the controls below. They can respond any time before approval. People already asked are shown faded and get no new email.</p>
+    <p className="small muted" style={{ margin: '4px 0 8px' }}>These people will each receive an email{boot.mailSending ? '' : ' (simulated in this prototype)'} asking them to confirm the controls below. They can respond any time before approval. People already asked are shown faded and get no new email.</p>
     <div className="reqlist">{ids.slice().sort((a, b) => (fresh.includes(b) ? 1 : 0) - (fresh.includes(a) ? 1 : 0)).map(p => <div key={p} className={'reqp ' + (fresh.includes(p) ? 'fresh' : 'old')}>
       <div><b>{name(p)}</b> <span className="muted small">{boot.people.find(x => x.id === p)?.title || ''}</span> {fresh.includes(p) ? <span className="chip ok">Will get an email</span> : <span className="chip">Already asked, no new email</span>}</div>
       <ul className="small">{by[p].map((i, n) => <li key={n}>{i.text}{i.already && <span className="muted"> (already asked, no new email)</span>}</li>)}</ul></div>)}</div>

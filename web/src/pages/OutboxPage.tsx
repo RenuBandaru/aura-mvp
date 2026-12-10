@@ -1,4 +1,4 @@
-// The simulated post office: every email AURA would send. Nothing is actually sent. Port of build 27's vOutbox.
+// The post office: every email AURA records. They are sent only when the API has AURA_MAIL=graph. Port of build 27's vOutbox.
 
 import { useState } from 'react';
 import { get, post } from '../api';
@@ -17,7 +17,7 @@ export function OutboxPage({ caseId }: { caseId?: string }) {
   const mails = (data || []).filter(m => !byCase || m.ref.id === who).filter(m => !q || (m.subject + m.body + m.ref.title).toLowerCase().includes(q.toLowerCase()));
   return (
     <>
-      <PageHead title="Outbox" sub="The simulated post office. Nothing is sent. These are the messages the system would send.">
+      <PageHead title="Outbox" sub={boot.mailSending ? 'Every email AURA has sent. Each one shows whether it was sent.' : 'The simulated post office. Nothing is sent. These are the messages the system would send.'}>
         {(me.role === 'lead' || me.role === 'admin') && <button className="btn" onClick={() => post<{ casesReminded: number }>('/admin/sweep')
           .then(r => { toast(r.casesReminded ? `Reminders queued on ${r.casesReminded} case${r.casesReminded === 1 ? '' : 's'}.` : 'No reminders were due.'); changed(); })
           .catch(e => toast(e.message, true))}>Run reminder sweep</button>}

@@ -8,7 +8,7 @@ import { useApp } from '../state';
 import { fdatetime } from '../format';
 import { PageHead, useLoad } from '../components/bits';
 
-interface AdminInfo { clockOffsetMs: number; adminLog: { at: number; by: string; what: string }[]; storage: 'file' | 'memory' | 'sql'; sampleCases: number }
+interface AdminInfo { clockOffsetMs: number; adminLog: { at: number; by: string; what: string }[]; storage: 'file' | 'memory' | 'sql'; mail?: { sending: boolean; from: string; redirect: string }; sampleCases: number }
 interface ImportResult { applied: boolean; errors?: string[]; moreErrors?: number; added?: number; updated?: number; removed?: number; ruleGaps?: string[]; ids?: string[]; skippedColumns?: string[] }
 
 export function DataPage() {
@@ -143,6 +143,9 @@ export function DataPage() {
           <p>{info?.storage === 'sql' ? 'Saved in the Azure SQL database. Everyone with access sees the same data, and changes are kept when the server restarts.'
             : info?.storage === 'file' ? 'Saved to a file on the server. Everyone with access sees the same data, and changes are kept when the server restarts.'
             : 'Kept in memory on the server. Everyone with access sees the same data, but changes are lost when the server restarts.'}</p>
+          <p>{info?.mail?.sending
+            ? 'Emails are sent from ' + info.mail.from + (info.mail.redirect ? ', all to the test address ' + info.mail.redirect + '.' : ' to the work emails on the People list.') + ' Every email is also kept in the Outbox.'
+            : 'Emails are not sent. They are kept in the Outbox only.'}</p>
         </div>
       </div>
     </>

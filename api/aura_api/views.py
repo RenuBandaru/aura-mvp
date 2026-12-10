@@ -367,13 +367,20 @@ def tool_view(t: dict, viewer: dict, store_cases: list[dict] | None = None, ctx:
 
 
 def outbox_for(data: dict, who: str | None = None) -> list[dict]:
-    """Every simulated email, newest first, optionally only those to one person. JavaScript ``vOutbox``."""
+    """Every recorded email, newest first, optionally only those to one person. JavaScript ``vOutbox``.
+    Emails sent while sending was on carry ``delivery`` (see aura_api.mailer)."""
     mails = [{**m, "ref": {"id": "TRAINING", "title": "Training"}} for m in (data["meta"].get("trainingMail") or [])]
     mails += [{**m, "ref": {"id": "ORGANIZATION", "title": "Organization"}} for m in (data["meta"].get("orgMail") or [])]
     mails += [{**m, "ref": {"id": c["id"], "title": c["title"]}} for c in data["cases"] for m in c.get("outbox") or []]
     mails += [{**m, "ref": {"id": t["id"], "title": t["name"]}} for t in data["tools"] for m in t.get("outbox") or []]
     if who:
         mails = [m for m in mails if who in m["to"]]
+    sent = {e["key"]: e for e in data["meta"].get("mailLog") or []}  # what happened when sending was on
+    if sent:
+        for m in mails:
+            e = sent.get(m["ref"]["id"] + "#" + str(m.get("n", 0)) + "#" + str(m["ts"]))
+            if e:
+                m["delivery"] = {k: e[k] for k in ("status", "at", "to", "missing", "error", "sentTo") if k in e}
     return sorted(mails, key=lambda m: (m["ts"], m.get("n", 0)), reverse=True)
 
 
