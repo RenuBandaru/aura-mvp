@@ -30,13 +30,13 @@ belong only in a deployed copy's storage, never in the repository.
 ## 1. Architecture
 
 ```
-Browser: React app (web/)
+Browser: React app (web/)       screens only
    |  HTTP, JSON, /api/...
    v
-API (api/aura_api)          runs as api/dev_server.py (laptop, Docker) or api/function_app.py (Azure Functions)
-   |  plain function calls, plain dictionaries
+API (api/aura_api)              who is acting, load and save, views, email
+   |  plain function calls       host: api/dev_server.py or api/function_app.py
    v
-Engine (engine/aura_engine)  all governance logic; no database, network, clock or web framework
+Engine (engine/aura_engine)     all governance logic; no database, network or clock
 ```
 
 There are three layers, and each one has a single job.
