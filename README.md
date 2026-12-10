@@ -92,7 +92,8 @@ hand in or copy to another computer: `docker save aura-mvp -o aura-mvp.tar`, and
 
 ## Run the tests
 
-You need Python 3.11 or newer. Node is only needed to regenerate the golden traces.
+You need Python 3.11 or newer. Node.js is needed only to build the screens, or to compare a golden check
+with build 27.
 
 ```bash
 python -m venv .venv
@@ -151,4 +152,5 @@ database) stays as it is.
   repeatable walks of 24 workflow steps each). The Python engine must reproduce every fingerprint.
 - `tests/behavior`: the 110 behavior checks that build 27 ran in node, rewritten as readable pytest tests.
 
-See [docs/code-guide.md](docs/code-guide.md) for a tour of the code and how to read it.
+See [docs/code-guide.md](docs/code-guide.md) for a tour of the code and how to read it, and
+[docs/maintainer-guide.md](docs/maintainer-guide.md) for how to change, test, release and run it.

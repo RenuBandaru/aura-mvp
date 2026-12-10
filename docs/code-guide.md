@@ -7,7 +7,7 @@ some basic Python.
 ## 1. The big picture
 
 ```
-React app (web/, next)  --HTTP-->  API (api/, next)  --function calls-->  engine (engine/aura_engine)
+React app (web/)        --HTTP-->  API (api/)        --function calls-->  engine (engine/aura_engine)
    screens, forms                    sign-in, load/save data                 all governance logic
 ```
 
@@ -31,7 +31,7 @@ unchanged. Python names (functions, variables) are snake_case.
 
 1. **`actions_for(case, person, ctx)`** (`actions.py`) answers "what can this person do with this case
    right now?" It returns a list of actions. Each has an `id` (such as `submit`), a `label` for the button,
-   and `fields` describing the form the UI should show. The React app will draw its buttons and dialogs
+   and `fields` describing the form the UI should show. The React app draws its buttons and dialogs
    from this list, so the rules about who may do what live in exactly one place.
 2. **`perform(case, action_id, inputs, person, ctx)`** (`perform.py`) carries an action out and returns
    the **new** case. The case passed in is never changed.
@@ -68,8 +68,8 @@ Inside `perform`:
 5. **Seal the audit trail.** `seal_audit` (`audit.py`) gives every new audit entry a SHA-256 hash that
    includes the previous entry's hash. Changing any old entry breaks the chain, which `verify_audit` detects.
 
-Errors meant for people are always `EngineError`, and `error.message` is the text to show. The API will
-turn them into a 400 response with that message.
+Errors meant for people are always `EngineError`, and `error.message` is the text to show. The API turns
+them into a 400 response with that message.
 
 ## 3. The modules, in reading order
 
@@ -116,7 +116,12 @@ helpers they share (`get`, `run`, `vote`, `fresh`, `throws`).
 
 **Golden tests** (`tests/equivalence`) prove the port matches build 27. `record.js` ran the JavaScript
 engine on fixed inputs and saved a fingerprint of each result in `golden.json`; `test_golden.py` repeats
-each one in Python. A failure names the check, for example `walk:UC-1012:4` step 7. To see the difference:
+each one in Python. A failure names the check, for example `walk:UC-1012:4` step 7.
+
+Since the port, every intended change has been rebaselined into `golden.json` from the Python engine, so
+it no longer matches build 27 exactly, and running `record.js` again would undo those changes. The
+steps for an intended change, and the rebaseline script, are in
+[maintainer-guide.md, section 6](maintainer-guide.md#6-testing). To compare one check with build 27:
 
 ```bash
 TZ=America/New_York node tests/equivalence/record.js --dump walk:UC-1012:4:7 > js.json
@@ -124,8 +129,9 @@ python tests/equivalence/test_golden.py walk:UC-1012:4:7 > py.json
 diff js.json py.json
 ```
 
-When behavior is changed on purpose, the golden checks it touches will fail. That is expected. Never edit
-the JavaScript reference to make them pass. Instead note in the commit which checks changed and why.
+When behavior is changed on purpose, the golden checks it touches fail. That is expected. Never edit
+the JavaScript reference to make them pass. Rebaseline instead, and note in the commit which checks
+changed and why.
 
 ## 5. Why `jsx.py` exists
 
@@ -284,11 +290,11 @@ type and shows which questions apply and what is missing.
 To learn React for this code: components and props, `useState` and `useEffect`, and how a list renders
 with `.map`. The official tutorial at react.dev covers all three.
 
-## 8. What comes next
+## 8. Where to go next
 
-Every build 27 screen is now in the React app, including the rules editor (`pages/RulesPage.tsx` and
-`components/RuleEditors.tsx`).
+Every build 27 screen is in the React app, including the rules editor (`pages/RulesPage.tsx` and
+`components/RuleEditors.tsx`). Microsoft sign-in, Azure SQL and email are built, and each one is turned on
+by a setting (see above).
 
-1. **Microsoft sign-in.** Built (see "Microsoft sign-in" above); it needs the Azure setup listed there.
-2. **Data that survives restarts in Azure.** Built (see "Azure SQL" above); it needs the Azure setup listed there.
-3. **Deploy to the BWC sandbox** once the above works locally.
+For making changes, testing, releasing and looking after a running copy, read
+[maintainer-guide.md](maintainer-guide.md).
