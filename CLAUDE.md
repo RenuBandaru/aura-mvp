@@ -49,6 +49,7 @@ This repository moves the build 27 wireframe (HTML and JavaScript) to a React fr
 | `tests/equivalence/` | Golden traces from build 27 and the test that replays them |
 | `tests/behavior/` | The 110 build 27 behavior checks, ported to pytest |
 | `docs/code-guide.md` | How the code is organized and how to read it |
+| `docs/maintainer-guide.md` | How to change, test, release and run AURA after handover |
 | `api/` | The API: data store, views for screens, routes; runs with `dev_server.py` or Azure Functions |
 | `web/` | The React app (Vite, TypeScript). Screens only: every rule comes from the API |
 | `tests/api/` | API tests through the same dispatch both hosts use |
