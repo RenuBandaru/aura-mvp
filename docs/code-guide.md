@@ -176,7 +176,7 @@ the code in `actions.py` that decided it.
 | `people_admin.py` | The demo admin's People page and Data page: add, edit and delete people, CSV templates, people and use case imports (every row checked first; any bad row means nothing changes), backup and restore, and the rule gaps left after people change. |
 | `service.py` | One function per thing the app can do: read the queue, perform an action, log a suggestion, upload evidence. Each change asks the engine for the new case, then saves it. |
 | `routes.py` | Maps URLs (such as `POST /api/cases/UC-1012/actions/rv_vote`) to those functions. Lists every endpoint at the top. |
-| `../dev_server.py` | Runs the API (and the built screens) on your laptop with only the Python standard library. |
+| `../dev_server.py` | Runs the API (and the built screens) on your laptop with only the Python standard library. The `Dockerfile` at the top of the repository runs it with `--host 0.0.0.0` and `--sqlite /data/aura.db`. |
 | `../function_app.py` | The same routes as an Azure Functions app. |
 
 The demo clock: `Store.now()` is the real clock plus the offset the demo admin sets on the Data and demo

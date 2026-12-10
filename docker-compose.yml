@@ -1,0 +1,12 @@
+# Run the whole AURA platform locally:  docker compose up --build   then open http://localhost:7071
+# Stop with Ctrl+C. To start again from fresh sample data:  docker compose down -v
+services:
+  aura:
+    build: .
+    image: aura-mvp
+    ports:
+      - "7071:7071"
+    volumes:
+      - aura-data:/data
+volumes:
+  aura-data:

@@ -8,6 +8,9 @@
     python api/dev_server.py --sign-in-as jane.example@example.com
                                         try Microsoft sign-in locally: every request is made as this
                                         signed-in user, as if Azure had signed them in (see aura_api/auth.py)
+    python api/dev_server.py --host 0.0.0.0
+                                        listen on every network address, not only this computer (used by the
+                                        Docker image, see Dockerfile)
 
 If the React app has been built (``npm run build`` in ``web/``), this server also serves it, so the
 whole app is at http://localhost:7071. While working on the screens, run ``npm run dev`` in ``web/``
@@ -83,15 +86,21 @@ def make_handler(store: Store, principal: str | None = None):
     return Handler
 
 
-def main():
+def parse_args(argv=None):
     ap = argparse.ArgumentParser(description="Run the AURA API (and the built React app) locally.")
+    ap.add_argument("--host", default="127.0.0.1",
+                    help="the address to listen on (default 127.0.0.1, this computer only; the Docker image uses 0.0.0.0)")
     ap.add_argument("--port", type=int, default=7071)
     ap.add_argument("--memory", action="store_true", help="do not save data between runs")
     ap.add_argument("--sqlite", metavar="FILE", help="keep the data in this SQLite file through the SQL store")
     ap.add_argument("--sign-in-as", metavar="EMAIL", help="turn Microsoft sign-in on and act as this signed-in user")
     ap.add_argument("--name", default="", help="the signed-in user's name, with --sign-in-as")
     ap.add_argument("--entra-id", default=None, help="the signed-in user's Entra object ID, with --sign-in-as (default: made from the email)")
-    args = ap.parse_args()
+    return ap.parse_args(argv)
+
+
+def main():
+    args = parse_args()
     principal = None
     if args.sign_in_as:
         os.environ["AURA_AUTH"] = "entra"
@@ -109,7 +118,7 @@ def main():
         store = SqlStore(connect)
     else:
         store = Store(None if args.memory else HERE / ".data" / "aura.json")
-    server = ThreadingHTTPServer(("127.0.0.1", args.port), make_handler(store, principal))
+    server = ThreadingHTTPServer((args.host, args.port), make_handler(store, principal))
     print(f"AURA is running on http://localhost:{args.port}  (Ctrl+C to stop)")
     if not (WEB_DIST / "index.html").is_file():
         print("The screens are not built yet. In another terminal: cd web && npm install && npm run dev, then open http://localhost:5173")

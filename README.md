@@ -63,6 +63,33 @@ People list by Entra ID, then by email; someone not on the list is added as a Su
 review. Put an email on the Demo admin person first (Organization page, People) so you can sign in as the
 admin. The flags can be combined. Email sending is not tried locally; the tests cover it without sending.
 
+## Run the whole platform in Docker
+
+One container runs the screens, the API and the engine, loaded with the invented sample data. You need
+only [Docker Desktop](https://www.docker.com/products/docker-desktop/) (no Python or Node.js). From the
+project folder:
+
+```bash
+docker compose up --build        # the first build takes a few minutes; then open http://localhost:7071
+```
+
+Press Ctrl+C to stop. The data is kept in a Docker volume (`aura-data`) as a SQLite file, through the same
+SQL store code that Azure SQL uses, so cases you add are still there next time. To start again from fresh
+sample data, run `docker compose down -v`, or act as Demo admin and use **Data and demo**.
+
+Without compose:
+
+```bash
+docker build -t aura-mvp .
+docker run -p 7071:7071 -v aura-data:/data aura-mvp
+```
+
+The image builds the React screens in a Node.js stage, then runs `api/dev_server.py` on Python 3.12 slim,
+listening on every address (`--host 0.0.0.0`) so the browser on your computer can reach it. Sign-in, Azure
+SQL and email stay off, because their settings are not set in the image. To save the image as one file to
+hand in or copy to another computer: `docker save aura-mvp -o aura-mvp.tar`, and on the other computer
+`docker load -i aura-mvp.tar`.
+
 ## Run the tests
 
 You need Python 3.11 or newer. Node is only needed to regenerate the golden traces.
