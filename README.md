@@ -8,7 +8,9 @@ This repository is the move from the build 27 wireframe (HTML and JavaScript in 
 
 - a **Python engine** (`engine/aura_engine`) that holds all governance logic,
 - a **Python API** (`api/`) that holds the data, knows who is acting and calls the engine. It runs on a
-  laptop with plain Python, or on Azure Functions,
+  laptop with plain Python, or on Azure Functions. In Azure it can keep data in Azure SQL, sign people in
+  with Microsoft Entra ID and send emails through Microsoft Graph, each turned on by a setting
+  (see [Settings in Azure](#settings-in-azure)),
 - a **React app** (`web/`, Vite and TypeScript) for the screens.
 
 All data in this repository is invented sample data. Default rules are placeholders, not policy.
@@ -33,7 +35,7 @@ people: Dana Whitfield (submitter), Elena Duarte (governance lead), Sam Okafor (
 To load your own people and use cases, act as Demo admin and open **Data and demo**: download the CSV
 templates, then use Remove sample use cases and tools, Import people, fix any gaps the Rules page reports
 (business unit advisors, consult area experts), and Import use cases. People can also be added one at a
-time on the **People** page. Download a backup before any of these. Real data belongs only in the deployed
+time on the **Organization** page (People section). Download a backup before any of these. Real data belongs only in the deployed
 app's storage, never in this repository.
 
 While changing the screens, use the live-reloading dev server instead:
@@ -46,6 +48,21 @@ npm run dev       # then open http://localhost:5173; keep api/dev_server.py runn
 
 `npm run build` refreshes `web/dist`.
 
+### Try the Azure features on your laptop
+
+`dev_server.py` can run the same code paths that Azure uses:
+
+```bash
+python api/dev_server.py --sqlite api/.data/aura.db                 # keep data through the SQL store, on SQLite
+python api/dev_server.py --sign-in-as you@example.com               # Microsoft sign-in on, as this user
+python api/dev_server.py --sign-in-as new@example.com --name "New Person"
+```
+
+With `--sign-in-as`, the header shows **Signed in as** instead of Viewing as. The person is matched on the
+People list by Entra ID, then by email; someone not on the list is added as a Submitter for the admin to
+review. Put an email on the Demo admin person first (Organization page, People) so you can sign in as the
+admin. The flags can be combined. Email sending is not tried locally; the tests cover it without sending.
+
 ## Run the tests
 
 You need Python 3.11 or newer. Node is only needed to regenerate the golden traces.
@@ -54,7 +71,7 @@ You need Python 3.11 or newer. Node is only needed to regenerate the golden trac
 python -m venv .venv
 source .venv/bin/activate          # Windows: .venv\Scripts\activate
 pip install -r requirements-dev.txt
-python -m pytest                   # about 4,600 tests, about 10 seconds
+python -m pytest                   # about 4,800 tests, about 30 seconds
 ```
 
 Try the engine on its own from a Python prompt (run from the `engine` folder):
@@ -69,6 +86,25 @@ ctx = {"rules": E.default_rules(), "now": NOW, "rv": 1, "training": data["meta"]
 [a["label"] for a in E.actions_for(case, dana, ctx)]   # what Dana can do with this case
 ```
 
+## Settings in Azure
+
+Everything new is off until its setting is added, so a deploy alone changes nothing people see. The full
+steps for each (portal, Entra ID and Exchange) are in [docs/code-guide.md](docs/code-guide.md), section 7.
+
+| Setting (Function App unless noted) | What it does | Code-guide section |
+| --- | --- | --- |
+| `AURA_DATA_FILE` | Keep data in a JSON file. Without it, and without SQL, data is in memory and lost on restart. | |
+| `AURA_SQL_CONNECTION` | Keep data in Azure SQL, shared by every running copy of the API. Signs in with the Function App's managed identity, so it holds no password. Run `api/sql/schema.sql` once first. | Azure SQL |
+| `AURA_AUTH=entra` | Microsoft sign-in. "Viewing as" is ignored, roles come only from AURA's People list, and unknown people are added as Submitters. | Microsoft sign-in |
+| `AZURE_CLIENT_ID`, `AZURE_CLIENT_SECRET` (Static Web App) | The Entra app registration the website signs people in with. Also copy `deploy/staticwebapp.config.entra.json` into `web/public/` with your tenant ID. | Microsoft sign-in |
+| `AURA_MAIL=graph` | Send the emails AURA records, through Microsoft Graph. Every email is still kept in the Outbox, marked Sent, Not sent or Skipped. | Email |
+| `AURA_MAIL_FROM` | The mailbox emails come from. | Email |
+| `AURA_MAIL_REDIRECT` | Send every email to this one test address instead, marked [TEST]. Use it in UAT. | Email |
+| `AURA_APP_URL` | The site's address, for the "Open in AURA" link in emails. | Email |
+
+Suggested order: Azure SQL (download a backup first, restore it after), then the real People list with your
+own email on the Demo admin, then sign-in, then email with `AURA_MAIL_REDIRECT` set.
+
 ## Deploy to UAT
 
 `azure-pipelines.yml` deploys UAT from the Azure DevOps project. It runs the tests, packages the API with
@@ -78,7 +114,8 @@ connection and fetches the website's upload token during each run, so the reposi
 
 To release: test on dev, merge to `main`, download a backup on UAT, then push `main` to the Azure Repos copy
 (`git push bwc main`) and approve the run. Before the first run, set `serviceConnection` in the file to the
-service connection's name. Deploys change code only; UAT's data file stays as it is.
+service connection's name. Deploys change code only; UAT's data (its data file, or its Azure SQL
+database) stays as it is.
 
 ## How we know the port is right
 
