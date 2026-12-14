@@ -1,12 +1,15 @@
 # AURA maintainer guide
 
+*Last updated: December 2026*
+
 This guide is for the team that runs and changes AURA after handover. It explains how the code is put
 together, where each kind of change is made, how to test and release a change, and how to look after a
 running copy.
 
-It does not repeat the learning tour. For that, read [code-guide.md](code-guide.md): it walks through one
-action step by step, lists the engine modules in reading order, and has the step-by-step Azure setup for
-Microsoft sign-in, Azure SQL and email. The [README](../README.md) covers running AURA on a laptop or in
+For a first reading of the code, start with the code guide, [code-guide.md](code-guide.md). It walks
+through one action step by step, lists the engine modules in the order to read them, and has the
+step-by-step Azure setup for Microsoft sign-in, Azure SQL and email. This guide links to it rather than
+repeating it. The [README](../README.md) covers running AURA on a laptop or in
 Docker.
 
 All data in this repository is invented sample data. The default rules (tiers, quorums, review days,
@@ -26,17 +29,18 @@ belong only in a deployed copy's storage, never in the repository.
 9. [Security notes](#9-security-notes)
 10. [Known limits](#10-known-limits)
 11. [Glossary](#11-glossary)
+12. [History](#12-history)
 
 ## 1. Architecture
 
 ```
-Browser: React app (web/)
+Browser: React app (web/)       screens only
    |  HTTP, JSON, /api/...
    v
-API (api/aura_api)          runs as api/dev_server.py (laptop, Docker) or api/function_app.py (Azure Functions)
-   |  plain function calls, plain dictionaries
+API (api/aura_api)              who is acting, load and save, views, email
+   |  plain function calls      host: api/dev_server.py or api/function_app.py
    v
-Engine (engine/aura_engine)  all governance logic; no database, network, clock or web framework
+Engine (engine/aura_engine)     all governance logic; no database, network or clock
 ```
 
 There are three layers, and each one has a single job.
@@ -90,7 +94,7 @@ In Azure, the React app is served by an Azure Static Web App, and the Function A
 | `engine/aura_engine/` | The governance engine. Module list in [code-guide.md, section 3](code-guide.md#3-the-modules-in-reading-order). | Workflow behavior changes |
 | `engine/aura_engine/data/default_rules.json` | The rules a new or reset copy starts with | The shipped defaults change |
 | `engine/aura_engine/seed.py` | The invented sample cases, tools, files and training records | The demo data changes |
-| `engine/reference/` | The frozen build 27 JavaScript engine the port was checked against | **Never.** It is the historical specification. |
+| `engine/reference/` | The engine of the earlier JavaScript prototype (see [History](#12-history)) | **Never.** Kept for reference only. |
 | `api/aura_api/routes.py` | Every URL, listed at the top of the file | Adding an endpoint |
 | `api/aura_api/service.py` | One function per thing the app can do | Adding or changing an endpoint |
 | `api/aura_api/views.py` | Shapes engine data for screens: queue, list rows, case page, live form checks | A screen needs a new derived value |
@@ -119,7 +123,7 @@ In Azure, the React app is served by an Azure Static Web App, and the Function A
 
 ### The data set
 
-The whole data set is one dictionary, the same shape the wireframe kept in the browser:
+The whole data set is one dictionary:
 
 | Key | What it is |
 | --- | --- |
@@ -132,8 +136,8 @@ The whole data set is one dictionary, the same shape the wireframe kept in the b
 | `people` | The People list. Roles come only from here, never from Entra. |
 | `meta` | Demo clock offset (`clockOffsetMs`), training records (`training`), recent admin events (`adminLog`), email results (`mailLog`), and when the data was seeded |
 
-Keys keep the wireframe's camelCase names (`submitterId`, `panelNotes`) so the API can send them to
-React unchanged.
+Keys use camelCase (`submitterId`, `panelNotes`) so the API can send them to React unchanged. Python
+names (functions, variables) are snake_case.
 
 ### A use case
 
@@ -297,8 +301,9 @@ screen tests, so click through the pages you changed.
 
 Use US spelling, plain words and sample data only. When a value ends up in an email, an audit entry, an
 error message or a hash, use the helpers in `engine/aura_engine/jsx.py` (see
-[code-guide.md, section 5](code-guide.md#5-why-jsxpy-exists)). Every engine docstring names the build 27
-JavaScript function it came from. Keep that line on existing functions; new functions don't need one.
+[code-guide.md, section 5](code-guide.md#5-why-jsxpy-exists)). Many engine docstrings name a JavaScript
+function, such as "JavaScript `revDeadlock`". That is the prototype function it was ported from (see
+[History](#12-history)). Leave those notes in place; new functions don't need one.
 
 ## 6. Testing
 
@@ -321,12 +326,7 @@ There are no browser or screen tests. Check UI changes by hand.
 
 ### The golden checks
 
-`golden.json` started as a recording of the build 27 JavaScript engine, made by `record.js`, and proved
-the Python port matched it exactly. Since then, every intended change has been rebaselined into it from
-the Python engine. **Running `record.js` again would undo those changes** (366 checks differ today). Use
-it only to see what build 27 did.
-
-The golden checks now catch unintended changes. Any change to an email's text, an audit entry, an error
+`golden.json` holds a fingerprint of thousands of engine results. The checks catch unintended changes. Any change to an email's text, an audit entry, an error
 message, a score or the sample data shows up as a failing check, named like `walk:UC-1012:4`.
 
 When a change is intended:
@@ -363,8 +363,8 @@ When a change is intended:
 
 To see one check's full Python result, run `python tests/equivalence/test_golden.py walk:UC-1012:4:7`.
 
-Once the team no longer needs the link to build 27, the golden checks can simply be kept as a regression
-safety net, as they are now. `engine/reference/` and `record.js` can then be treated as history.
+Don't run `tests/equivalence/record.js`. It records from the old prototype engine (see [History](#12-history)),
+so it would throw away every change made since, which is 366 checks as of December 2026.
 
 ## 7. Build and deploy
 
@@ -495,4 +495,19 @@ Other things to know:
 | Pilot, production | After approval: a time-boxed trial with KPIs, then monitored use with scheduled reviews |
 | Outbox | Every email AURA produced, recorded whether or not it was sent |
 | Rules version (`rv`) | The numbered version of the rules a score or decision used |
-| Build 27 | The final HTML and JavaScript wireframe this code was ported from |
+
+## 12. History
+
+AURA was first built as a browser-only JavaScript prototype. This repository ported that prototype's
+engine to Python, line for line, and added the API, the React app and the Azure features. You don't need
+to know the prototype to maintain AURA, but three traces of it remain in the code:
+
+- `engine/reference/` holds the prototype's engine (`engine.js`, `seed.js`) and its original checks.
+  Nothing runs it. Keep it unchanged.
+- The golden checks started as a recording of that engine, which proved the port matched it. Every change
+  since has been rebaselined from the Python engine, so they now check AURA against itself. Some names
+  still say so, such as `test_walk_matches_build_27`, where "build 27" was the prototype's last version.
+- Docstrings that name a JavaScript function, and `jsx.py`, which copies a few JavaScript habits
+  (rounding, number formatting, JSON text) so that emails, audit entries and their hashes stayed the same
+  through the port. Keep using `jsx.py` where a value ends up in an email, an audit entry or a hash, so
+  existing audit trails still verify.
