@@ -117,14 +117,15 @@ ctx = {"rules": E.default_rules(), "now": NOW, "rv": 1, "training": data["meta"]
 ## Settings in Azure
 
 Everything new is off until its setting is added, so a deploy alone changes nothing people see. The full
-steps for each (portal, Entra ID and Exchange) are in [docs/code-guide.md](docs/code-guide.md), section 7.
+steps for each (portal, Entra ID and Exchange), and where dev and UAT stand, are in
+[docs/maintainer-guide.md](docs/maintainer-guide.md), section 8.
 
 | Setting (Function App unless noted) | What it does | Code-guide section |
 | --- | --- | --- |
 | `AURA_DATA_FILE` | Keep data in a JSON file. Without it, and without SQL, data is in memory and lost on restart. | |
 | `AURA_SQL_CONNECTION` | Keep data in Azure SQL, shared by every running copy of the API. Signs in with the Function App's managed identity, so it holds no password. Run `api/sql/schema.sql` once first. | Azure SQL |
 | `AURA_AUTH=entra` | Microsoft sign-in. "Viewing as" is ignored, roles come only from AURA's People list, and unknown people are added as Submitters. | Microsoft sign-in |
-| `AZURE_CLIENT_ID`, `AZURE_CLIENT_SECRET` (Static Web App) | The Entra app registration the website signs people in with. Also copy `deploy/staticwebapp.config.entra.json` into `web/public/` with your tenant ID. | Microsoft sign-in |
+| `AZURE_CLIENT_ID`, `AZURE_CLIENT_SECRET` (Static Web App) | The Entra app registration the website signs people in with. Also deploy the website with `deploy/staticwebapp.config.entra.json` in `dist`, with your tenant ID filled in (maintainer guide, section 7). | Microsoft sign-in |
 | `AURA_MAIL=graph` | Send the emails AURA records, through Microsoft Graph. Every email is still kept in the Outbox, marked Sent, Not sent or Skipped. | Email |
 | `AURA_MAIL_FROM` | The mailbox emails come from. | Email |
 | `AURA_MAIL_REDIRECT` | Send every email to this one test address instead, marked [TEST]. Use it in UAT. | Email |

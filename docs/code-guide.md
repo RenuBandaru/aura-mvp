@@ -223,8 +223,9 @@ Turning it on in Azure (done in the portal, not by the pipeline):
 2. On the Static Web App (Standard plan): add the settings `AZURE_CLIENT_ID` and `AZURE_CLIENT_SECRET`,
    and link the Function App as its API backend, so the API can only be reached through the website.
    Otherwise anyone could send their own `X-MS-CLIENT-PRINCIPAL` header.
-3. Copy `deploy/staticwebapp.config.entra.json` to `web/public/staticwebapp.config.json`, replacing
-   `TENANT_ID` with the tenant ID. Every page then needs a sign-in.
+3. Deploy the website with `deploy/staticwebapp.config.entra.json` copied into `web/dist` as
+   `staticwebapp.config.json`, with `TENANT_ID` replaced by the tenant ID. Every page then needs a sign-in.
+   The tenant ID is added at deploy time, not committed (maintainer guide, section 7).
 4. Set `AURA_AUTH=entra` on the Function App.
 
 **Azure SQL.** With the Function App setting `AURA_SQL_CONNECTION`, data is kept in Azure SQL by
