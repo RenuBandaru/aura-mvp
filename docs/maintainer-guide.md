@@ -528,14 +528,13 @@ As of December 16, 2026:
 | --- | --- | --- |
 | Code | Deployed by hand from `main` | Deployed by the pipeline |
 | Azure SQL | **On.** Database created, tables made, the Function App has read and write access, `AURA_SQL_CONNECTION` set, backup restored. | Not started. Follow 8.2. |
-| Microsoft sign-in | **Partly done.** App registration created (single tenant), client secret created, sign-in file deployed. Check that `AZURE_CLIENT_ID` and `AZURE_CLIENT_SECRET` are set on the Static Web App. **Waiting on (IT):** admin consent for the app. `AURA_AUTH` is not set yet. | Not started. Needs the pipeline step in section 7 first. |
+| Microsoft sign-in | **Almost done.** App registration created (single tenant), client secret created, sign-in file deployed, and admin consent granted by IT on December 16. Check that `AZURE_CLIENT_ID` and `AZURE_CLIENT_SECRET` are set on the Static Web App. **Next:** sign in, then set `AURA_AUTH` (8.4 steps 6 to 8). | Not started. Needs the pipeline step in section 7 first. |
 | Email | **Not started.** **Waiting on (IT):** the mailbox and Exchange permission. | Not started. |
 
 The dev client secret expires on **June 15, 2027**. See 8.4, "When the client secret expires".
 
-While admin consent is outstanding, nobody can get past Microsoft's "Approval required" screen, so the
-dev site is closed. To open it again in the meantime, redeploy the website without the `sed` line
-(section 7, "Deploying to dev").
+Until `AURA_AUTH` is set, the dev site asks people to sign in but still shows "Viewing as". To open the
+site without sign-in again, redeploy the website without the `sed` line (section 7, "Deploying to dev").
 
 ### 8.2 Azure SQL
 
@@ -642,7 +641,7 @@ Steps:
    - **Certificates & secrets**, **New client secret**: pick an expiry, **Add**, and copy the **Value**
      at once (it is shown only once). Write down the expiry date.
 3. **Admin consent (IT).** **App registrations**, the app, **API permissions**, **Grant admin consent for
-   <organization>**, Yes. The app asks only for `User.Read` (sign-in and basic profile). Until this is
+   (your organization)**, Yes. The app asks only for `User.Read` (sign-in and basic profile). Until this is
    done, everyone sees "Approval required". The button needs the Cloud Application Administrator or Global
    Administrator role; owning the app or the resource group is not enough.
 4. **Website settings.** Static Web App: **Hosting plan** must be **Standard**. **Environment variables**:
@@ -707,9 +706,9 @@ To stop sending at any time, delete `AURA_MAIL`. Emails are then only recorded a
 ### 8.6 What to do next
 
 Dev:
-1. (IT) Grant admin consent for the dev app registration (8.4 step 3).
-2. Sign in on dev in a private window, then set `AURA_AUTH=entra` (8.4 steps 6 to 8).
-3. (IT) Create the dev mailbox and Exchange permission (8.5 step 2). Then set `AURA_MAIL_FROM` and
+1. Sign in on dev in a private window, then set `AURA_AUTH=entra` (8.4 steps 6 to 8). Admin consent was
+   granted on December 16.
+2. (IT) Create the dev mailbox and Exchange permission (8.5 step 2). Then set `AURA_MAIL_FROM` and
    `AURA_MAIL` (8.5 step 3) and test.
 
 UAT:
