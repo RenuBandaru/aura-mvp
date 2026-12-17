@@ -385,17 +385,18 @@ AURA v1.0 doesn't use them to run, build or test.
 
 ### The pipeline
 
-`azure-pipelines.yml` runs in Azure DevOps when `main` is pushed to the Azure Repos copy of this
-repository. It:
+The pipeline is defined in `azure-pipelines.yml`, at the top of the repository. Azure DevOps runs it
+every time `main` changes in Azure Repos. Each run does five things, in this order:
 
-1. runs `python -m pytest` on Python 3.13,
-2. builds the React app (`npm ci && npm run build`) on Node.js 20,
-3. copies `api/function_app.py`, `host.json`, `requirements.txt`, `aura_api` and `engine/aura_engine`
-    into one folder, installs `api/requirements.txt` into it, and zips it,
-4. waits for an approval on the `AURA-UAT` environment, then
-5. deploys the zip to the Function App and `web/dist` to the Static Web App.
+1. **Test.** It runs `python -m pytest` on Python 3.13. If any test fails, the run stops here.
+2. **Build the website.** It builds the React app (`npm ci && npm run build`) on Node.js 20.
+3. **Package the API.** It copies `api/function_app.py`, `host.json`, `requirements.txt`, `aura_api` and
+    `engine/aura_engine` into one folder, installs the packages in `api/requirements.txt` into it, and
+    zips it.
+4. **Wait for approval.** It pauses until someone approves the run on the `AURA-UAT` environment.
+5. **Deploy.** It uploads the zip to the UAT Function App and the website to the UAT Static Web App.
 
-It signs in to Azure through a federated service connection and fetches the Static Web App's deploy token
+The pipeline signs in to Azure through a federated service connection and fetches the Static Web App's deploy token
 during the run, so the repository holds no secrets. The names of the service connection, resource group,
 Function App and Static Web App are variables at the top of the file. Change them for a new environment.
 
