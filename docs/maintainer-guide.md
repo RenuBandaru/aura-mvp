@@ -383,25 +383,6 @@ AURA v1.0 doesn't use them to run, build or test.
 
 ## 7. Build and deploy
 
-### The pipeline
-
-The pipeline is defined in `azure-pipelines.yml`, at the top of the repository. Azure DevOps runs it
-every time `main` changes in Azure Repos. Each run does five things, in this order:
-
-1. **Test.** It runs `python -m pytest` on Python 3.13. If any test fails, the run stops here.
-2. **Build the website.** It builds the React app (`npm ci && npm run build`) on Node.js 20.
-3. **Package the API.** It copies `api/function_app.py`, `host.json`, `requirements.txt`, `aura_api` and
-    `engine/aura_engine` into one folder, installs the packages in `api/requirements.txt` into it, and
-    zips it.
-4. **Wait for approval.** It pauses until someone approves the run on the `AURA-UAT` environment.
-5. **Deploy.** It uploads the zip to the UAT Function App and the website to the UAT Static Web App.
-
-The pipeline signs in to Azure through a federated service connection and fetches the Static Web App's deploy token
-during the run, so the repository holds no secrets. The names of the service connection, resource group,
-Function App and Static Web App are variables at the top of the file. Change them for a new environment.
-
-A deploy changes code only. The data in Azure SQL or the data file stays as it is.
-
 ### Where the code lives
 
 The code lives in **Azure Repos**, in the Azure DevOps project `PSU_AI_Capstone`. When `main` changes
@@ -422,6 +403,25 @@ git push <Azure Repos remote> main
 
 Check the remotes with `git remote -v`. To add Azure Repos as a remote, copy its clone URL from Azure
 DevOps and run `git remote add bwc <clone URL>`.
+
+### The pipeline
+
+The pipeline is defined in `azure-pipelines.yml`, at the top of the repository. Azure DevOps runs it
+every time `main` changes in Azure Repos. Each run does five things, in this order:
+
+1. **Test.** It runs `python -m pytest` on Python 3.13. If any test fails, the run stops here.
+2. **Build the website.** It builds the React app (`npm ci && npm run build`) on Node.js 20.
+3. **Package the API.** It copies `api/function_app.py`, `host.json`, `requirements.txt`, `aura_api` and
+    `engine/aura_engine` into one folder, installs the packages in `api/requirements.txt` into it, and
+    zips it.
+4. **Wait for approval.** It pauses until someone approves the run on the `AURA-UAT` environment.
+5. **Deploy.** It uploads the zip to the UAT Function App and the website to the UAT Static Web App.
+
+The pipeline signs in to Azure through a federated service connection and fetches the Static Web App's deploy token
+during the run, so the repository holds no secrets. The names of the service connection, resource group,
+Function App and Static Web App are variables at the top of the file. Change them for a new environment.
+
+A deploy changes code only. The data in Azure SQL or the data file stays as it is.
 
 ### Deploying to dev (by hand)
 
