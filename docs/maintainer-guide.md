@@ -3,13 +3,26 @@
 <p class="sub">AURA v1.0 · December 2026 · updated December 16, 2026</p>
 
 This guide is for the team that runs and changes AURA after handover. It explains how the code is put
-together, where each kind of change is made, how to test and release a change, and how to look after a
-running copy.
+together, where each kind of change is made, how to test and release a change, how to set up and look
+after a running copy in Azure, and who can do what in the app.
 
-It does not repeat code-guide.md, which is the place to start if you are new to the code. That guide walks
-through one action step by step and lists the engine modules in reading order. Section 8 here has the full Azure setup steps for Microsoft
-sign-in, Azure SQL and email, and where dev and UAT stand. The [README](../README.md) covers running AURA on a laptop or in
-Docker.
+### How to use this guide
+
+| If you want to | Read |
+| --- | --- |
+| Understand how AURA is built | Sections 1 to 3, then the glossary (section 13) for any unfamiliar term |
+| Change the code and test it | Sections 5 and 6 |
+| Release a change to dev or UAT | Section 7 |
+| Set up or check the database, Microsoft sign-in or email in Azure, and see where they stand today | Section 8 |
+| Add people and understand roles and sign-in | Section 9 |
+| Look after a running copy | Sections 10 to 12 |
+
+Two other documents sit beside this one. The code guide (`docs/code-guide.md`) is the place to start if
+you are new to the code: it walks through one action step by step and lists the engine modules in
+reading order. The README covers running AURA on a laptop or in Docker.
+
+Two environments are mentioned throughout. **Dev** is the copy the team deploys by hand to try changes.
+**UAT** (user acceptance testing) is the copy deployed by the pipeline for people to test before real use.
 
 All data in this repository is invented sample data. The default rules (tiers, quorums, review days,
 questions, controls) are placeholder values for the demo, not anyone's policy. Real people and use cases
@@ -19,8 +32,8 @@ Other files in the repository mention "the wireframe" and "build 27". Section 14
 where those files are out of date.
 
 **New in this update (December 16, 2026):** section 7 now explains where the code lives and how to deploy
-dev and UAT, section 8 has the Azure setup for the database, sign-in and email with where each stands, and
-section 9 covers people, roles and sign-in.
+to dev and UAT. Section 8 (Azure setup for the database, sign-in and email, with where each one stands)
+and section 9 (people, roles and sign-in) are new. Sections 10 to 14 were sections 8 to 12.
 
 ## Contents
 
@@ -308,7 +321,7 @@ Use `web/src/styles.css`, and keep the project palette: navy `#004677`, yellow `
 blue-grey `#b2c7d6` and grey `#aaaaaa`. Check both the light and dark themes. There are no automated
 screen tests, so click through the pages you changed.
 
-### Writing rules
+### Coding conventions
 
 Use US spelling, plain words and sample data only. When a value ends up in an email, an audit entry, an
 error message or a hash, use the helpers in `engine/aura_engine/jsx.py` (see
@@ -392,17 +405,16 @@ To work on the code, clone the repository from Azure DevOps (**Repos**, then **C
 branch, open a pull request in Azure DevOps, and merge it to `main`. Merging starts the pipeline. If you
 don't want UAT updated yet, reject the run on the approval screen; the code is merged either way.
 
-If the code is also kept somewhere else (for example on a laptop with a second remote), push its `main` to
-Azure Repos to bring it up to date:
+If someone has the code in another copy (for example a clone on their own laptop that they worked in),
+they bring Azure Repos up to date by pushing to it. Git calls each copy it can push to a **remote**, and
+gives it a short name. `git remote -v` lists them. To add Azure Repos as a remote named `bwc`, copy the
+clone URL from Azure DevOps (**Repos**, then **Clone**) and run `git remote add bwc <clone URL>`. Then:
 
 ```
 git checkout main
 git pull
-git push <Azure Repos remote> main
+git push bwc main
 ```
-
-Check the remotes with `git remote -v`. To add Azure Repos as a remote, copy its clone URL from Azure
-DevOps and run `git remote add bwc <clone URL>`.
 
 ### The pipeline
 
@@ -465,11 +477,10 @@ First time only:
 Every release:
 
 1. Test the change on dev.
-2. Merge it to `main`.
-3. Download a backup on the UAT site.
-4. Merge to `main` in Azure Repos (or push `main` to it).
-5. Wait for the Build stage to pass, then approve the Deploy stage.
-6. Check the UAT site.
+2. Download a backup on the UAT site (**Data and demo**, as an admin).
+3. Merge the change to `main` in Azure Repos, or push `main` to it. This starts the pipeline.
+4. In Azure DevOps, **Pipelines**: wait for the Build stage to pass, then approve the Deploy stage.
+5. Check the UAT site, then the Outbox if email is on.
 
 **Sign-in on UAT needs one more pipeline step.** The pipeline builds the website without
 `staticwebapp.config.json`, so a site deployed by the pipeline has no sign-in lock. Before turning on
@@ -477,19 +488,11 @@ sign-in for UAT, add a step to the Build stage that writes the file into `web/di
 variable holding the tenant ID (for example `AURA_TENANT_ID`), after `npm run build`. Without it, the next
 pipeline run would remove UAT's sign-in. This step is not built yet.
 
-### Releasing
-
-1. Test on your development copy.
-2. Merge to `main`.
-3. Download a backup from the UAT site (**Data and demo**, as admin).
-4. Push `main` to the Azure Repos copy and approve the run.
-5. Check the site, then the Outbox if email is on.
-
 ### Rolling back
 
 Revert the commit on `main` and release again. Deploys don't touch data, so this is usually enough. If
 the release migrated saved data into a new shape that the old code doesn't understand, restore the
-backup from step 3 as well. Cases changed since then would be lost, so note them first.
+backup from step 2 of the release as well. Cases changed since then would be lost, so note them first.
 
 ### Docker
 
@@ -676,8 +679,9 @@ secret.
 
 - "Your email is linked to a different Microsoft account in AURA": use **Unlink** on that person.
 
-- A person lands as a Submitter they shouldn't be: their sign-in email differs from the one on the People
-  list. Fix the email, or merge them by hand (section 9).
+- Someone who is on the People list arrives as a new Submitter instead: the email they signed in with
+  differs from the one on their record. Delete the new Submitter record, correct the email on their
+  original record, and ask them to sign in again.
 
 ### 8.5 Email
 
@@ -804,7 +808,8 @@ Roles never come from Entra groups. Being in an Entra group gives no rights in A
 
 ## 10. Running it day to day
 
-These tasks are done in the app, as the Demo admin. That person can't be deleted, and every people import keeps it.
+These tasks are done in the app by an admin (anyone with the Demo admin role). The original Demo admin
+person can't be deleted, and every people import keeps it.
 
 | Task | Where |
 | --- | --- |
@@ -826,12 +831,12 @@ Other things to know:
   went wrong on the server."
 
 - **People who sign in for the first time** are added as Submitters and marked for the admin to review
-  on the People list.
+  on the People list (section 9).
 
 - **An email linked to a different Entra ID** blocks sign-in until the admin uses **Unlink** on the People list.
 
-- **The Entra client secret** on the app registration expires. Before it does, create a new one and
-  update `AZURE_CLIENT_SECRET` on the Static Web App.
+- **The Entra client secret** on the app registration expires (dev: June 15, 2027). Before it does,
+  create a new one and update `AZURE_CLIENT_SECRET` on the Static Web App (section 8.4).
 
 - **Reset to sample data, Reset the rules and Remove sample use cases and tools** on the Data and demo
   page replace or remove data. Take a backup first.
@@ -892,6 +897,14 @@ Other things to know:
 | Pilot, production | After approval: a time-boxed trial with KPIs, then monitored use with scheduled reviews |
 | Outbox | Every email AURA produced, recorded whether or not it was sent |
 | Rules version (`rv`) | The numbered version of the rules a score or decision used |
+| Viewing as | The switcher in the header that lets anyone act as any person. It appears only while Microsoft sign-in is off, for demos. |
+| Demo admin | The role that manages rules, people, the organization and data. It does not act on use cases. |
+| Dev, UAT | The two Azure copies: dev is deployed by hand to try changes, UAT by the pipeline for testing before real use |
+| Function App, Static Web App | The two Azure parts of each copy: the API (with the engine inside) and the website |
+| Managed identity | An identity Azure gives the Function App, so it can sign in to Azure SQL and send email without a password |
+| Tenant, Entra ID | An organization's Microsoft directory of accounts, and the Microsoft service that signs people in to it |
+| App registration | The record in Entra ID that lets the website sign people in with Microsoft |
+| Azure Repos, pipeline | Where the code lives in Azure DevOps, and the automatic test, build and deploy that runs when `main` changes |
 | Build 27 | The last build of the wireframe, which v1.0 was ported from. Its engine is kept in `engine/reference/` as history. See section 14. |
 | Wireframe | The single-page HTML and JavaScript prototype of AURA that came before this code. See section 14. |
 
