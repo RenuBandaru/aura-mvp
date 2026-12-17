@@ -391,30 +391,24 @@ A deploy changes code only. The data in Azure SQL or the data file stays as it i
 
 ### Where the code lives
 
-There are two copies of the repository.
+The code lives in **Azure Repos**, in the Azure DevOps project `PSU_AI_Capstone`. When `main` changes
+there, `azure-pipelines.yml` runs: the tests, the build, then a deploy to UAT that waits for an approval.
 
-| Copy | Who uses it | What happens when `main` changes |
-| --- | --- | --- |
-| **GitHub** (`aura-mvp`) | The capstone team, while building AURA. Pull requests are reviewed and merged here. | Nothing deploys by itself. |
-| **Azure Repos** in the Azure DevOps project `PSU_AI_Capstone` | Bradford White's copy. This is the one to keep after handover. | `azure-pipelines.yml` runs: tests, build, then a deploy to UAT that waits for an approval. |
+To work on the code, clone the repository from Azure DevOps (**Repos**, then **Clone**), make changes on a
+branch, open a pull request in Azure DevOps, and merge it to `main`. Merging starts the pipeline. If you
+don't want UAT updated yet, reject the run on the approval screen; the code is merged either way.
 
-On a laptop the two copies are two git remotes. GitHub is usually `origin` (or `github`), and Azure Repos
-is `bwc`. Check with `git remote -v`. To add the Azure Repos remote, copy its clone URL from Azure DevOps
-(**Repos**, then **Clone**) and run `git remote add bwc <clone URL>`.
-
-To give Azure DevOps the latest code:
+If the code is also kept somewhere else (for example on a laptop with a second remote), push its `main` to
+Azure Repos to bring it up to date:
 
 ```
 git checkout main
-git pull origin main
-git push bwc main
+git pull
+git push <Azure Repos remote> main
 ```
 
-This copies every commit on GitHub's `main` to Azure Repos and starts the pipeline. If you don't want UAT
-updated, reject the run on the approval screen. The code is in Azure Repos either way.
-
-After handover, the maintainer can work only in Azure Repos: clone it, branch, open pull requests there,
-and merge to `main`. GitHub is then no longer needed.
+Check the remotes with `git remote -v`. To add Azure Repos as a remote, copy its clone URL from Azure
+DevOps and run `git remote add bwc <clone URL>`.
 
 ### Deploying to dev (by hand)
 
@@ -460,7 +454,7 @@ Every release:
 1. Test the change on dev.
 2. Merge it to `main`.
 3. Download a backup on the UAT site.
-4. `git push bwc main` (or merge to `main` in Azure Repos).
+4. Merge to `main` in Azure Repos (or push `main` to it).
 5. Wait for the Build stage to pass, then approve the Deploy stage.
 6. Check the UAT site.
 
@@ -618,7 +612,7 @@ they may do comes from their role on AURA's People list (section 9).
 How it works: the Static Web App signs the person in with Entra, then passes their identity to the API in
 the `X-MS-CLIENT-PRINCIPAL` header on every request. With `AURA_AUTH=entra`, the API reads that header,
 finds the person on the People list, and ignores "Viewing as". `staticwebapp.config.json` makes every page
-need a sign-in, points the website at the app registration, and turns off GitHub and X sign-in. People
+need a sign-in, points the website at the app registration, and turns off the other sign-in options Azure offers by default. People
 sign in once; the browser keeps them signed in until the session ends or they click Sign out.
 
 Who can sign in: accounts in the tenant the app is registered in, and that tenant's **guests**. People
