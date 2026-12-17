@@ -6,6 +6,23 @@ This guide is for the team that runs and changes AURA after handover. It explain
 together, where each kind of change is made, how to test and release a change, how to set up and look
 after a running copy in Azure, and who can do what in the app.
 
+## Contents
+
+1. [Architecture](#1-architecture)
+2. [Folder map](#2-folder-map)
+3. [Data model and storage](#3-data-model-and-storage)
+4. [Configuration](#4-configuration)
+5. [Making changes](#5-making-changes)
+6. [Testing](#6-testing)
+7. [Build and deploy](#7-build-and-deploy): where the code lives, dev, UAT
+8. [Azure setup: database, sign-in and email](#8-azure-setup-database-sign-in-and-email): status and next steps
+9. [People, roles and sign-in](#9-people-roles-and-sign-in)
+10. [Running it day to day](#10-running-it-day-to-day)
+11. [Security notes](#11-security-notes)
+12. [Known limits](#12-known-limits)
+13. [Glossary](#13-glossary)
+14. [Background: the wireframe and build 27](#14-background-the-wireframe-and-build-27)
+
 ### How to use this guide
 
 | If you want to | Read |
@@ -27,23 +44,6 @@ Two environments are mentioned throughout. **Dev** is the copy the team deploys 
 **Where the data lives.** AURA's real data (people, use cases, rules and files) is kept in each copy's
 Azure SQL database (section 8), not in the code. The code only carries a small set of sample data, used by
 the tests and by **Reset to sample data** on the Data and demo page.
-
-## Contents
-
-1. [Architecture](#1-architecture)
-2. [Folder map](#2-folder-map)
-3. [Data model and storage](#3-data-model-and-storage)
-4. [Configuration](#4-configuration)
-5. [Making changes](#5-making-changes)
-6. [Testing](#6-testing)
-7. [Build and deploy](#7-build-and-deploy): where the code lives, dev, UAT
-8. [Azure setup: database, sign-in and email](#8-azure-setup-database-sign-in-and-email): status and next steps
-9. [People, roles and sign-in](#9-people-roles-and-sign-in)
-10. [Running it day to day](#10-running-it-day-to-day)
-11. [Security notes](#11-security-notes)
-12. [Known limits](#12-known-limits)
-13. [Glossary](#13-glossary)
-14. [Background: the wireframe and build 27](#14-background-the-wireframe-and-build-27)
 
 ## 1. Architecture
 
