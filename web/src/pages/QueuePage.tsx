@@ -6,11 +6,14 @@ import type { CaseRow, QueueItem } from '../types';
 import { CaseTable, DueChip, GapChips, PageHead, TierGauge, useLoad } from '../components/bits';
 
 export function QueuePage() {
-  const { me, version } = useApp();
+  const { me, version, boot } = useApp();
   const { data, error } = useLoad(() => get<{ items: QueueItem[]; mine: CaseRow[]; advised: CaseRow[] }>('/queue'), [me.id, version]);
   if (me.role === 'admin') {
-    return <><PageHead title="Queue" sub="The demo admin does not act on cases. Switch to another role to try a step." />
-      <div className="empty"><p>Use the role switcher at the top to act as a submitter, the governance lead, an expert or an AI Governance Team member.</p><button className="btn primary" onClick={() => go('cases')}>See all use cases</button></div></>;
+    const signedIn = boot.authMode === 'entra';
+    return <><PageHead title="Queue" sub={signedIn ? 'The admin sets up people, rules and data, and does not act on cases.' : 'The demo admin does not act on cases. Switch to another role to try a step.'} />
+      <div className="empty"><p>{signedIn
+        ? 'To submit, vet or review use cases, a person needs that role. An admin can change roles on the Organization page.'
+        : 'Use the role switcher at the top to act as a submitter, the governance lead, an expert or an AI Governance Team member.'}</p><button className="btn primary" onClick={() => go('cases')}>See all use cases</button></div></>;
   }
   if (error) return <div className="callout bad">{error}</div>;
   if (!data) return <p className="muted">Loading...</p>;
