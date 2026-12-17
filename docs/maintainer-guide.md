@@ -24,16 +24,9 @@ reading order. The README covers running AURA on a laptop or in Docker.
 Two environments are mentioned throughout. **Dev** is the copy the team deploys by hand to try changes.
 **UAT** (user acceptance testing) is the copy deployed by the pipeline for people to test before real use.
 
-All data in this repository is invented sample data. The default rules (tiers, quorums, review days,
-questions, controls) are placeholder values for the demo, not anyone's policy. Real people and use cases
-belong only in a deployed copy's storage, never in the repository.
-
-Other files in the repository mention "the wireframe" and "build 27". Section 14 explains what they are, and
-where those files are out of date.
-
-**New in this update (December 16, 2026):** section 7 now explains where the code lives and how to deploy
-to dev and UAT. Section 8 (Azure setup for the database, sign-in and email, with where each one stands)
-and section 9 (people, roles and sign-in) are new. Sections 10 to 14 were sections 8 to 12.
+**Where the data lives.** AURA's real data (people, use cases, rules and files) is kept in each copy's
+Azure SQL database (section 8), not in the code. The code only carries a small set of sample data, used by
+the tests and by **Reset to sample data** on the Data and demo page.
 
 ## Contents
 
@@ -116,7 +109,7 @@ In Azure, the React app is served by an Azure Static Web App, and the Function A
 | --- | --- | --- |
 | `engine/aura_engine/` | The governance engine. Module list in [code-guide.md, section 3](code-guide.md#3-the-modules-in-reading-order). | Workflow behavior changes |
 | `engine/aura_engine/data/default_rules.json` | The rules a new or reset copy starts with | The shipped defaults change |
-| `engine/aura_engine/seed.py` | The invented sample cases, tools, files and training records | The demo data changes |
+| `engine/aura_engine/seed.py` | The sample cases, tools, files and training records used by the tests and by Reset to sample data | The demo data changes |
 | `engine/reference/` | The original JavaScript engine (build 27) that the Python engine was checked against | **Never.** It is kept only as history. |
 | `api/aura_api/routes.py` | Every URL, listed at the top of the file | Adding an endpoint |
 | `api/aura_api/service.py` | One function per thing the app can do | Adding or changing an endpoint |
@@ -958,4 +951,4 @@ during the port:
 `CLAUDE.md` and `AGENTS.md` are also read by AI coding assistants, so until they are corrected, an assistant
 may treat build 27 as the rule. Tell it that v1.0 and this guide win.
 
-<p class="foot">AURA maintainer guide, December 2026, updated December 16, 2026. All names and data in AURA are invented sample data; default rules are placeholders, not policy.</p>
+<p class="foot">AURA maintainer guide, December 2026, updated December 16, 2026.</p>
